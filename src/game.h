@@ -16,6 +16,8 @@ enum class Scene {
     Wave, Clap, White, Stroke,
     // 認証の直前に一度だけ映す起動画面
     Boot,
+    // 「完」の後に一度映す、別の物語の案内
+    Afterword,
     // 設定（Settings）の中のボタンで開くヒント。閉じると設定に戻る
     Hint,
     // 日本語か英語かを選ぶ。初めて電源を入れたときだけ、タイトルの前に出る

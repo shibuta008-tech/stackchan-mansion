@@ -9,6 +9,7 @@
 #include <string>
 
 #include "../src/hal.h"
+#include "../src/song.h"
 
 namespace sim {
 World w;
@@ -84,8 +85,9 @@ void tone(int, int) {
 uint32_t songPlay() {
     w.song = true;
     if (w.micOn) ++w.ruleViolations;
-    sim::songEnd = w.now + 51960;
-    return 51960;
+    constexpr uint32_t ms = uint64_t(kSongSamples) * 1000 / kSongRate;
+    sim::songEnd = w.now + ms;
+    return ms;
 }
 void songStop() { w.song = false; }
 static int16_t streamed[kStreamLen];
@@ -173,7 +175,8 @@ const uint8_t* picture(Picture p, size_t& size) {
                                          "mansion", "letter", "road", "intercom", "door", "saya", "saya_sad", "saya_plea", "stackchan",
                                          "shadow", "villain", "villain_knife", "photo", "map", "hall", "device", "fog",
                                          "post", "post_inside", "post_dawn", "sky", "field", "whale", "whale_sleep", "iron_star",
-                                         "city", "city_sleep", "hill", "water", "train", "roads", "boat"};
+                                         "city", "city_sleep", "hill", "water", "train", "roads", "boat",
+                                         "station", "gate", "signal", "frogs", "crossing", "rail_map", "trolley", "station_clear"};
     static std::vector<uint8_t> all[sizeof(kNames) / sizeof(*kNames)];
     auto& d = all[int(p)];
     if (d.empty()) {

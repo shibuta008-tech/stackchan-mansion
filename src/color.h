@@ -26,7 +26,7 @@ inline Hsv toHsv(Rgb c) {
 }
 
 inline bool isRed(Hsv c) { return c.v >= 80 && c.s >= 44 && (c.h >= 342 || c.h <= 8); }
-inline bool isBlue(Hsv c) { return c.v >= 80 && c.s >= 22 && c.h >= 195 && c.h <= 250; }
+inline bool isBlue(Hsv c, float minS = 22) { return c.v >= 80 && c.s >= minS && c.h >= 195 && c.h <= 250; }
 // 色の自動補正が働いているときの基準。手は s=14 以上、白い紙は s=4 以下・v=197 以上だった
 inline bool isWhite(Hsv c) { return c.v >= 180 && c.s <= 6; }
 
@@ -48,13 +48,14 @@ inline Rgb cell(const uint8_t* f, int gx, int gy) {
 struct View {
     float red, blue;  // 映像のうち、その色が占める割合（0-100）
 };
-inline View look(const uint8_t* f) {
+// 色の自動補正が働いたままなら、青が薄く写ることがあるので、minBlue を下げる
+inline View look(const uint8_t* f, float minBlue = 22) {
     int red = 0, blue = 0;
     for (int y = 0; y < kH / kCell; ++y) {
         for (int x = 0; x < kW / kCell; ++x) {
             Hsv c = toHsv(cell(f, x, y));
             red += isRed(c);
-            blue += isBlue(c);
+            blue += isBlue(c, minBlue);
         }
     }
     constexpr float kPercent = 100.0f * kCell * kCell / (kW * kH);

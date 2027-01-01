@@ -137,6 +137,7 @@ bool homing;              // 操作画面で、正面に戻り終えるのを待
 bool camLive;            // カメラが起動した（映像が暗くて camOk が false のときも含む）
 int whiteRun;            // 白いものが続けて見えた回数
 bool whiteMoved;         // 認証の画面で、何かが動いた
+bool whiteFailed;        // 時間内に白が見つからず、もう一度か、このまま進むかを選んでもらっている
 int colorRun[2];         // 赤・青が続けて見えた回数
 bool colorAway[2];       // 操作を始めてから、その色が見えていないときがあった
 uint32_t colorAt[2];     // 赤・青を最後に認めた時刻（0=まだ）
@@ -349,9 +350,21 @@ void drawNext() {
     if ((hal::now() / 400) % 2) g->fillTriangle(298, 226, 310, 226, 304, 233, kGold);
 }
 
+// 大事なものが下のほうにある絵は、文章の欄に隠れないよう、上へずらして見せる
+int picturePan(hal::Picture p) {
+    switch (p) {
+        case Pic::Fog: case Pic::Water: return 62;
+        case Pic::Gate: case Pic::Frogs: return 50;
+        case Pic::StationClear: return 24;
+        default: return 0;
+    }
+}
+
+void lightStation(hal::Picture p);  // extra_play.h
+
 void drawDialog(const Page& p) {
-    // 霧の中を歩く探偵や、水辺の家は、絵の下のほうにあるので、文章の欄に隠れないよう絵を上へずらす
-    drawPicture(p.picture, 136, p.picture == Pic::Fog || p.picture == Pic::Water ? 62 : 0);
+    drawPicture(p.picture, 136, picturePan(p.picture));
+    if (cur == Scene::Tale) lightStation(p.picture);
     g->fillRect(0, 136, 320, 104, kPanel);
     g->drawFastHLine(0, 136, 320, kGold);
     int y = 148;
@@ -606,7 +619,7 @@ uint16_t titleLight;     // タイトルを映している間の部屋の明る�
 // 1つの数にまとめて、本編の進み具合とは別に保存する
 constexpr uint32_t kMansionCleared = 1;                    // 本編を最後まで進めた
 constexpr uint32_t taleCleared(int i) { return 2u << i; }  // 物語を最後まで進めた
-constexpr int taleShift(int i) { return 4 + i * 8; }       // ここから6ビットが、解いた仕掛け
+constexpr int taleShift(int i) { return i < 2 ? 4 + i * 8 : 22; }  // ここから6ビットが、解いた仕掛け。20は下の kWondered
 constexpr uint32_t kWondered = 1u << 20;                   // 五号のひとりごとを見た
 uint32_t extraBits;
 void setExtra(uint32_t bits) {
@@ -624,11 +637,12 @@ bool readSave() {
 }
 
 void saveProgress() {
-    if (cur == Scene::Finale && hasSave) {
+    const bool over = cur == Scene::Finale || cur == Scene::Afterword;
+    if (over && hasSave) {
         hasSave = false;
         hal::save(nullptr, 0);
     }
-    if (!memoRead || cur == Scene::Finale) return;
+    if (!memoRead || over) return;
     Save s = {};
     s.version = kSaveVersion;
     s.stage = cur == Scene::Photo || cur == Scene::Truth ? Stage::Photo
@@ -793,7 +807,7 @@ void go(Scene next) {
             break;
         case Scene::White:
             whiteRun = 0;
-            whiteMoved = false;
+            whiteMoved = whiteFailed = false;
             hal::cameraBegin();
             t0 = hal::now();
             break;
@@ -1077,11 +1091,12 @@ void tickWave() {
     }
 }
 
+bool pressed(const Rect& r);
 void tickWhite() {
     if (const uint8_t* f = hal::cameraFrame()) {
         analyze(f);
         memcpy(g->getBuffer(), f, hal::kCamW * hal::kCamH * 2);
-        if (!doneAt) {
+        if (!doneAt && !whiteFailed) {
             // 白い壁が初めから映っているだけでは進まないように、何かが動いてから調べる
             if (movingCells >= config::kMotionCells) whiteMoved = true;
             float even;
@@ -1099,6 +1114,26 @@ void tickWhite() {
         }
     } else if (camFrames == 0) {
         g->fillScreen(kUiBg);
+    }
+    if (whiteFailed) {
+        g->fillRect(0, 140, 320, 100, kUiBg);
+        g->setTextColor(kText);
+        setFontToFit(ui::kWhiteFail, 312);
+        centered(ui::kWhiteFail, 146);
+        g->setFont(kFontUiS);
+        g->setTextColor(kGold);
+        centered(ui::kWhiteRisk, 174);
+        drawButton(kContinueButton, ui::kRetry, kFontUiS);
+        drawBack(kNewButton, ui::kGoAhead);
+        if (pressed(kContinueButton)) {
+            whiteRun = 0;
+            whiteMoved = whiteFailed = false;
+            t0 = hal::now();
+        } else if (pressed(kNewButton)) {
+            hal::cameraAutoColor(false);
+            finishAuth();
+        }
+        return;
     }
     g->fillRect(0, 176, 320, 64, doneAt ? rgb(12, 74, 42) : kUiBg);
     g->setFont(kFontUi);
@@ -1119,8 +1154,7 @@ void tickWhite() {
         finishAuth();
     } else if (!doneAt && elapsed() > config::kTrialTimeoutMs) {
         hal::log("white timeout");
-        hal::cameraAutoColor(false);
-        finishAuth();
+        whiteFailed = true;
     }
 }
 
@@ -3295,6 +3329,20 @@ void drawFinale() {
     centered(story::kFin, 34);
 }
 
+// 「完」の後の案内。別の物語があることを伝えて、ボタンでタイトルに戻る
+constexpr Rect kToMenuButton = {50, 200, 220, 32};
+void tickAfterword() {
+    drawPicture(hal::Picture::Mansion);
+    shade(0, 240);
+    shade(0, 240);
+    g->setFont(kFontUiS);
+    g->setTextColor(kText);
+    int y = 12;
+    for (const char* s : story::kAfterword) y += drawWrapped(s, 16, y, 296, 20, 1000) * 20 + 6;
+    drawButton(kToMenuButton, story::kToMenu, kFontUiS);
+    if (elapsed() > 500 && pressed(kToMenuButton)) go(Scene::Title);
+}
+
 void startBattle() {
     static constexpr Note kEncounter[] = {{880, 80}, {659, 80}, {880, 80}, {659, 80}, {784, 80}, {587, 80}, {698, 80}, {523, 240}};
     hits = command = 0;
@@ -3373,7 +3421,8 @@ bool skipRequested() {
 void skip() {
     hal::log("skip");
     switch (cur) {
-        case Scene::Finale:
+        case Scene::Finale: go(Scene::Afterword); break;
+        case Scene::Afterword:
         case Scene::Language: go(Scene::Title); break;
         case Scene::Boot:
         case Scene::Wave:
@@ -3573,8 +3622,10 @@ void tick() {
         case Scene::Battle: tickBattle(); break;
         case Scene::Finale:
             drawFinale();
-            if (tapped && elapsed() > 15000) go(Scene::Title);
+            // 余韻を残してから、案内へ。触れなくても進む
+            if (elapsed() > (tapped ? 8000u : 15000u)) go(Scene::Afterword);
             break;
+        case Scene::Afterword: tickAfterword(); break;
     }
     if (!holdFrame) hal::push(*g);
     holdFrame = false;

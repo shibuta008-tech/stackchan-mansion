@@ -101,7 +101,7 @@ constexpr uint8_t kVolume = 140;             // 全体の音量 0-255
 constexpr float kToneLevel = 0.5f;           // 効果音の大きさ 0-1（歌には影響しない）
 constexpr float kBgmLevel = 0.68f;           // 戦いの曲の大きさ 0-1。0 で鳴らさない
 
-// ---- 別の物語（AI が書いた2つの物語）--------------------------------------
+// ---- 別の物語（AI が書いた3つの物語）--------------------------------------
 constexpr bool kExtrasOpen = false;          // true にすると、本編を終えていなくても選べる
 constexpr int kBreathMinRms = 250;           // 息や小さな音とみなす最低音量
 constexpr float kBreathOverNoise = 3.0f;     // 周囲の雑音の何倍で、そうみなすか
@@ -118,6 +118,8 @@ constexpr float kStarDeg = 130;              // 鉄の星のある向き。始�
 constexpr float kShadeRatio = 0.4f;          // 明るいときの何割以下で、影とみなすか
 constexpr float kLightAgain = 0.75f;         // 明るいときの何割まで戻ったら、朝とみなすか
 constexpr int kEclipseMinLux = 12;           // これより暗い部屋では、画面での操作をすすめる
+constexpr float kPaleBlue = 14;              // 信号機。青とみなす鮮やかさの下限（自動補正のまま調べるので、ゆるめる）
+constexpr int kSignalDark = 22;              // 映像の平均の明るさがこれより低いと、画面での操作をすすめる
 constexpr uint32_t kReplyButtonMs = 15000;   // 返事の声がないとき、「うなずく」ボタンを出すまで
 
 }  // namespace config

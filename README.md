@@ -17,7 +17,7 @@ M5Stack の [StackChan](https://docs.m5stack.com/en/StackChan)（SKU:K151）を�
 > **ネタバレ注意**：`docs/`、`props/`、`src/config.h`、`src/story.h`、`src/extra.h` には答えや仕掛けが書いてあります。
 > 遊ぶ人には見せず、進行役の人だけが読んでください。
 
-**状態**：ビルドと、PC上の仮想StackChanでの通しテストは確認済み。実機（K151）でも、すべての仕掛けを解けることと、最後の「完」まで進めることを確認しました。クリア後の「別の物語」も、2つとも実機で最後まで遊べることを確認しました。英語、中国語、韓国語の文は AI（Claude）が訳したもので、母語の人の確認は受けていません。直すとよい所があれば教えてください。
+**状態**：ビルドと、PC上の仮想StackChanでの通しテストは確認済み。実機（K151）でも、すべての仕掛けを解けることと、最後の「完」まで進めることを確認しました。クリア後の「別の物語」は、Claude 版と ChatGPT 版を実機で最後まで遊べることを確認しました。**Gemini 版は、PC上のテストだけで、実機での通しは未確認です。**英語、中国語、韓国語の文は AI（Claude）が訳したもので、母語の人の確認は受けていません。直すとよい所があれば教えてください。
 
 有志が作ったもので、M5Stack 公式の作品ではありません。
 
@@ -73,17 +73,18 @@ pio run -t upload
 
 ## 別の物語（クリア後の追加シナリオ）
 
-「洋館の遺言」を最後まで進めると、タイトルの左上に「別の物語」が出ます。人が考えたシナリオと見比べるために、2つの AI がそれぞれ書いた短い物語です。どちらも洋館とはつながりがなく、印刷する小道具もいりません。
+「洋館の遺言」を最後まで進めると、追加コンテンツの案内が出て、タイトルの左上で「別の物語」を選べるようになります。人が考えたシナリオと見比べるために、3つの AI がそれぞれ書いた短い物語です。どれも洋館とはつながりがなく、印刷する小道具もいりません。
 
-| | 星くず郵便局の夜勤 | ０時を配達します |
-|---|---|---|
-| 書いた AI | Claude | ChatGPT |
-| 話 | 銀河のはずれの郵便局で、届かない手紙を夜明けまでに届ける | 予定が一秒も空いていない町に、空っぽの０時を届ける |
-| 仕掛け | 5つと、最後の返事 | 5つ |
-| 使うもの | マイク、近接、傾き、回転、地磁気、画面 | 照度、マイク、頭のタッチ、回転、近接、画面 |
+| | 星くず郵便局の夜勤 | ０時を配達します | あまやどり駅の さいごのきっぷ |
+|---|---|---|---|
+| 書いた AI | Claude | ChatGPT | Gemini |
+| 話 | 銀河のはずれの郵便局で、届かない手紙を夜明けまでに届ける | 予定が一秒も空いていない町に、空っぽの０時を届ける | 雨の日だけ現れる無人駅で、眠っている最終列車を呼ぶ |
+| 仕掛け | 5つと、最後の返事 | 5つ | 5つ |
+| 使うもの | マイク、近接、傾き、回転、地磁気、画面 | 照度、マイク、頭のタッチ、回転、近接、画面 | NFC、カメラ、マイク、赤外線、画面 |
 
-- 筋、セリフ、仕掛けの案は、それぞれの AI が別々に考えました。そのあと互いの案を読んで意見を出し合い、直しています。元の案と直した所は [星くず郵便局の夜勤](docs/extra/post_office_by_claude.md) と [０時を配達します](docs/extra/midnight_by_chatgpt.md)、2つの AI に渡した条件は [brief.md](docs/extra/brief.md) にあります（**ネタバレあり**）
-- プログラムと、英語・中国語・韓国語への翻訳は、どちらも Claude が担当しました
+- 筋、セリフ、仕掛けの案は、それぞれの AI が別々に考えました。そのあと、Claude と ChatGPT は互いの案を読んで意見を出し合い、Gemini は Claude の意見を受けて直しています。元の案と直した所は [星くず郵便局の夜勤](docs/extra/post_office_by_claude.md)、[０時を配達します](docs/extra/midnight_by_chatgpt.md)、[あまやどり駅の さいごのきっぷ](docs/extra/rain_station_by_gemini.md)、AI に渡した条件は [brief.md](docs/extra/brief.md) にあります（**ネタバレあり**）
+- 「あまやどり駅」では、交通系 IC カード、赤・青・白のもの、テレビなどのリモコンを使います。なければ、どれも画面の操作で代えられます。カードの番号や残高は使いません
+- プログラムと、英語・中国語・韓国語への翻訳は、どれも Claude が担当しました
 - 操作中は、封筒の印で手紙やセリフを読み返せ、電球の印でヒントを2つまで読めます。2つとも読むと「画面で操作する」が出て、センサーを使わずに画面だけで解けます
 - 途中でやめても、仕掛けを1つ解くごとに保存した所から続けられます。洋館の「続きから」の記録には影響しません
 - 洋館を終えていなくても選べるようにするには、`src/config.h` の `kExtrasOpen` を `true` にします
@@ -112,7 +113,7 @@ pio run -t upload
 | 星とみなす基準 | `src/star.h` |
 | 白・赤・青とみなす基準 | `src/color.h` |
 | 首の正面の位置（戻ったときに少し横を向く場合） | `src/config.h` の `kNeckFrontYaw` `kNeckFrontPitch` |
-| カセットテープの音源 | `assets/warabe.wav`（下の「音源を替える」を参照） |
+| カセットテープの音源 | `assets/warabe.mp3`（下の「音源を替える」を参照） |
 | 戦いの曲 | `assets/battle.mid`（下の「戦いの曲を替える」を参照）。大きさは `src/config.h` の `kBgmLevel` |
 | 絵柄 | `tools/icons.py` |
 
@@ -145,6 +146,7 @@ python3 tools/make_image.py 絵のファイル study
 | ダイヤルの後 | `photo`（本物の紗世） `map` `hall`（静まった部屋） `device`（手の中の StackChan） `fog`（霧の道） | 地図の道と印は `src/game.cpp` の `drawMap` |
 | 星くず郵便局の夜勤 | `post` `post_inside` `post_dawn` `sky`（凧の空） `field`（草原） `whale` `whale_sleep`（目を閉じたくじら。同じ構図にする） `iron_star` | `src/extra_play.h` |
 | ０時を配達します | `city` `city_sleep`（明かりの消えた町。同じ構図にする） `hill`（丸い窓） `water` `train` `roads`（丸い地図） `boat` | `src/extra_play.h` の `kClockX` `kSunX` `kWater` `kSeatX` `kMapX` など |
+| あまやどり駅の さいごのきっぷ | `station` `gate`（改札） `signal`（3つのランプは消えている） `frogs` `crossing`（踏切。明かりは消えている） `rail_map`（何も書いていない地図） `trolley` `station_clear`（雨上がり） | `src/extra_play.h` の `kGateLampX` `kLampX` `kPuddleX` `kAlarmX` `kMarkAt` `kMarkArt` |
 | 紙 | `paper`（父のメモ、手帳、引き出しの紙で共用） | `src/game.cpp` の `drawPaper` |
 
 部屋の絵は、下から約36ドットがボタンで隠れます。会話の場面では、下から104ドットが文章の欄になります。どのページにどの絵を出すかは `src/story.h` で決めています。文字は絵に入れず、名札として上から重ねています。
@@ -153,7 +155,8 @@ python3 tools/make_image.py 絵のファイル study
 
 ### 音源を替える
 
-[ffmpeg](https://ffmpeg.org/) を入れてから次を実行すると、手持ちの音源を StackChan 用に変換します（1分以内が目安）。
+[ffmpeg](https://ffmpeg.org/) を入れてから次を実行すると、手持ちの音源から `assets/warabe.mp3` と `src/song.h`（長さと音量）を作ります（1分以内が目安）。
+48kbps 以下のモノラルの mp3 は音を変えずに使い、ほかは 32kbps のモノラルに変換します。小さく録れた音源は、再生するときに音量をそろえます。
 
 ```bash
 python3 tools/make_song.py 歌の音源.mp3
@@ -189,6 +192,8 @@ python3 tools/make_bgm.py
 | `turn R yaw=…` | `kSafeSnapDeg` |
 | `white s=… v=…` | `src/color.h` の `isWhite`、`kWhiteGoal` |
 | `color red=…% blue=…%` | `src/color.h` の `isRed` `isBlue`、`kColorShare` `kColorLooks` |
+| `signal sees …`（あまやどり駅の信号機。0=赤、1=青、2=白） | `kColorShare` `kColorLooks` `kPaleBlue` |
+| `frogs … …`（あまやどり駅の拍手。間の長さ、ミリ秒） | `kRhythmMinRms` `kClapOverNoise`、`src/extra_play.h` の `frogBeatOk` |
 | `remote` | `kRemoteMarks` |
 | `light=… base=…` | `kLightRise` `kLightAdd` |
 | `neck warning moved=…` `neck moved=…`（0.1度単位） | `kNeckDeg` `kNeckTouchDeg` |
@@ -224,7 +229,11 @@ M5GFX_DIR=/path/to/M5GFX test/run.sh
 プログラムは、AI（Claude）を使って作りました。
 
 プログラムと文章、図は [MIT](LICENSE)。
-**カセットテープの歌（`assets/warabe.wav`）は MIT の対象外**です。
+**カセットテープの歌（`assets/warabe.mp3`）は MIT の対象外**です。
+
+### mp3 の再生
+
+歌の再生には、Arduino-ESP32 に入っている Helix MP3 デコーダー（[esp-libhelix-mp3](https://github.com/chmorgan/esp-libhelix-mp3)、RealNetworks の RPSL/RCSL）を使います。このリポジトリには入っていませんが、ビルドしたファームウェアには組み込まれます。ファームウェアの形で配るときは、その使用条件も確かめてください。
 
 ### 中国語と韓国語の書体
 
@@ -232,12 +241,12 @@ M5GFX_DIR=/path/to/M5GFX test/run.sh
 
 ### 絵（AI 生成）
 
-`assets/img/` の JPEG 47枚は、**Google Flow（Nano Banana 3 と 2.1）で生成した AI 画像**を、画面用に縮めたものです。人が描いた絵や、実在の人の写真として紹介しないでください。登場人物は写真のように見えますが、すべて AI が作った架空の人物です。
+`assets/img/` の JPEG 55枚は、**Google Flow（Nano Banana 3 と 2.1）で生成した AI 画像**を、画面用に縮めたものです。人が描いた絵や、実在の人の写真として紹介しないでください。登場人物は写真のように見えますが、すべて AI が作った架空の人物です。
 再配布するときも、AI で生成した絵だと分かるようにしてください（[Google 利用規約](https://policies.google.com/terms?hl=ja&gl=JP)、2026年12月31日に確認）。
 
 ### 別の物語の文章（AI 生成）
 
-「星くず郵便局の夜勤」は Claude、「０時を配達します」は ChatGPT が書いた文章です。人が書いたものとして紹介しないでください。
+「星くず郵便局の夜勤」は Claude、「０時を配達します」は ChatGPT、「あまやどり駅の さいごのきっぷ」は Gemini が書いた文章です。人が書いたものとして紹介しないでください。
 
 ### 歌
 

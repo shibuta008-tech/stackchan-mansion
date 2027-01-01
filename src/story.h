@@ -87,11 +87,11 @@ constexpr Tr kPleaseWait = {"少々お待ちください", "One moment, please",
 // ---- 書斎 ----
 constexpr Page kStudy = {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"ここが父の書斎です。\n気になるものがあれば、\n調べてみてください。", "This is my father's study. If anything catches your eye, please take a closer look.", "这里是父亲的书房。\n若有在意的东西，\n请尽管查看。", "這裡是父親的書房。\n若有在意的東西，\n請儘管查看。", "아버지의 서재입니다.\n신경 쓰이는 것이 있으면\n살펴봐 주세요."}, Pic::Saya};
 
-// カセットテープのわらべ歌。歌声は assets/warabe.wav。
+// カセットテープのわらべ歌。歌声は assets/warabe.mp3。
 // 意味: StackChan を横に寝かせ、数を数えながら触らずに待つと（10秒）、寝言で絵を教える。
 struct SongLine {
     Tr text;
-    uint32_t at;  // 歌い始める時刻（ミリ秒）。assets/warabe.wav に合わせる
+    uint32_t at;  // 歌い始める時刻（ミリ秒）。assets/warabe.mp3 に合わせる
 };
 constexpr SongLine kSong[] = {
     {{"ねんねこ ねんねこ ちいさなぼうや", "Hush-a-bye, my little one", "睡吧 睡吧 小小的宝宝", "睡吧 睡吧 小小的寶寶", "자장자장 작은 아가야"}, 0},
@@ -255,6 +255,15 @@ constexpr Page kEnding[] = {
 };
 constexpr Tr kFin = {"完", "The End", "完", "完", "끝"};
 
+// 「完」の後の案内。クリア後に遊べる「別の物語」を紹介する
+constexpr Tr kAfterword[] = {
+    {"「洋館の遺言」の物語と仕掛けは、\n人間が考えました。", "A human created the story and puzzles of \"The Mansion's Will\".", "《洋馆的遗言》的故事和机关\n是由人类构思的。", "《洋館的遺言》的故事和機關\n是由人類構思的。", "「저택의 유언」의 이야기와 장치는 사람이 생각했습니다."},
+    {"追加コンテンツとして、物語と仕掛けを\nAI が考えた話を3つ用意しました。", "As extra content, there are three tales created by AI.", "作为追加内容，还准备了三个\n由AI构思故事和机关的作品。", "作為追加內容，還準備了三個\n由AI構思故事和機關的作品。", "추가 콘텐츠로, AI가 이야기와 장치를 생각한 작품 세 편을 준비했습니다."},
+    {"物語が理解できるか、途中で進めなく\nならないかは、分かりません。", "We can't promise that they make sense, or that you won't get stuck.", "故事能不能看懂、会不会中途\n卡住，我们也不知道。", "故事能不能看懂、會不會中途\n卡住，我們也不知道。", "이야기가 이해될지, 도중에 막히지 않을지는 알 수 없습니다."},
+    {"よかったら、メインメニューの\n「別の物語」から遊んでください。", "If you like, try them from \"More tales\" on the main menu.", "有兴趣的话，请从主菜单的\n“其他故事”进去玩玩看。", "有興趣的話，請從主選單的\n「其他故事」進去玩玩看。", "괜찮으시다면 메인 메뉴의 「다른 이야기」에서 즐겨 주세요."},
+};
+constexpr Tr kToMenu = {"メインメニューに戻る", "Back to main menu", "返回主菜单", "返回主選單", "메인 메뉴로 돌아가기"};
+
 }  // namespace story
 
 // StackChan の画面に出す案内。機械の表示なので、人格のある話し方はしない。
@@ -296,6 +305,10 @@ constexpr Tr kClap = {"手を2回たたいてください", "Clap your hands twi
 constexpr Tr kClapOk = {"音を検知しました", "Sound detected", "检测到声音", "偵測到聲音", "소리를 감지했습니다"};
 constexpr Tr kWhite = {"白いものを写してください", "Show it something white", "请把白色的东西对准摄像头", "請把白色的東西對準鏡頭", "하얀 것을 카메라에 비추세요"};
 constexpr Tr kWhiteOk = {"白を検知しました", "White detected", "检测到白色", "偵測到白色", "흰색을 감지했습니다"};
+constexpr Tr kWhiteFail = {"白を確認できませんでした", "White was not detected", "未能检测到白色", "未能偵測到白色", "흰색을 확인하지 못했습니다"};
+constexpr Tr kWhiteRisk = {"色を見分けにくくなることがあります", "Colors may be harder to tell apart", "之后可能较难分辨颜色", "之後可能較難分辨顏色", "색을 구별하기 어려울 수 있습니다"};
+constexpr Tr kRetry = {"もう一度", "Try again", "再试一次", "再試一次", "다시 시도"};
+constexpr Tr kGoAhead = {"このまま進む", "Go on anyway", "就这样继续", "就這樣繼續", "그대로 진행"};
 constexpr Tr kStroke = {"頭を前から後ろへ\nなでてください", "Stroke the head\nfrom front to back", "请从前往后\n抚摸头部", "請從前往後\n撫摸頭部", "머리를 앞에서 뒤로\n쓰다듬어 주세요"};
 constexpr Tr kStrokeOk = {"タッチを検知しました", "Touch detected", "检测到触摸", "偵測到觸摸", "터치를 감지했습니다"};
 constexpr Tr kNotebook = {"メモ", "Notes", "笔记", "筆記", "노트"};

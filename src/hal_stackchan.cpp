@@ -8,12 +8,14 @@
 #include <esp_heap_caps.h>
 #include <esp_http_server.h>
 #include <math.h>
+#include <mp3dec.h>
 #include <stdarg.h>
 #include <string.h>
 
 #include "config.h"
 #include "hal.h"
 #include "page.h"
+#include "song.h"
 #include "tonegen.h"
 
 // esp32-camera の内部関数。
@@ -22,8 +24,8 @@ int SCCB_Deinit(void);  // 設定用の I2C だけを手放す
 void cam_start(void);   // 映像の取り込みを再開する
 void cam_stop(void);    // 映像の取り込みを一時停止する
 // platformio.ini の board_build.embed_files で組み込んだ音源
-extern const uint8_t kSongStart[] asm("_binary_assets_warabe_wav_start");
-extern const uint8_t kSongEnd[] asm("_binary_assets_warabe_wav_end");
+extern const uint8_t kSongStart[] asm("_binary_assets_warabe_mp3_start");
+extern const uint8_t kSongEnd[] asm("_binary_assets_warabe_mp3_end");
 #define PICTURE(name) \
     extern const uint8_t name##Start[] asm("_binary_assets_img_" #name "_jpg_start"); \
     extern const uint8_t name##End[] asm("_binary_assets_img_" #name "_jpg_end");
@@ -74,6 +76,14 @@ PICTURE(water)
 PICTURE(train)
 PICTURE(roads)
 PICTURE(boat)
+PICTURE(station)
+PICTURE(gate)
+PICTURE(signal)
+PICTURE(frogs)
+PICTURE(crossing)
+PICTURE(rail_map)
+PICTURE(trolley)
+PICTURE(station_clear)
 }
 
 namespace {
@@ -294,6 +304,40 @@ void queueMic() {
     }
 }
 
+// 歌の mp3 を、最初に鳴らすときに1回だけ、裏で音に直しておく（約2.3MB）。2回目からは g_song をそのまま鳴らす
+int16_t* g_song = nullptr;
+volatile uint32_t g_songReady = 0;  // ここまで音に直した
+void decodeSong(void*) {
+    static int16_t frame[MAX_NGRAN * MAX_NCHAN * MAX_NSAMP];
+    uint32_t start = millis();
+    int bad = 0, left = kSongEnd - kSongStart;
+    auto* p = const_cast<uint8_t*>(kSongStart);
+    HMP3Decoder decoder = MP3InitDecoder();
+    for (int count = 0; decoder && left > 0 && g_songReady < kSongSamples; ++count) {
+        int skip = MP3FindSyncWord(p, left);
+        if (skip < 0) break;
+        p += skip;
+        left -= skip;
+        const uint8_t* from = p;
+        if (MP3Decode(decoder, &p, &left, frame, 0) != ERR_MP3_NONE) {
+            ++bad;
+            if (p == from) ++p, --left;
+            continue;
+        }
+        MP3FrameInfo info;
+        MP3GetLastFrameInfo(decoder, &info);
+        uint32_t at = g_songReady, n = std::min<uint32_t>(info.outputSamps, kSongSamples - at);
+        for (uint32_t i = 0; i < n; ++i) {
+            g_song[at + i] = int16_t(std::clamp(frame[i] * kSongGain, -32767.0f, 32767.0f));
+        }
+        g_songReady = at + n;
+        if (count % 32 == 31) vTaskDelay(1);  // ほかの処理に譲る
+    }
+    if (decoder) MP3FreeDecoder(decoder);
+    hal::log("song samples=%u/%u bad=%d ms=%u", unsigned(g_songReady), unsigned(kSongSamples), bad, unsigned(millis() - start));
+    vTaskDelete(nullptr);
+}
+
 }  // namespace
 
 namespace hal {
@@ -307,6 +351,7 @@ bool begin() {
         heap_caps_calloc(kRingChunks * kChunkLen, sizeof(int16_t), MALLOC_CAP_SPIRAM));
     g_tone = static_cast<int16_t*>(
         heap_caps_malloc(kToneChannels * kToneMax * sizeof(int16_t), MALLOC_CAP_SPIRAM));
+    g_song = static_cast<int16_t*>(heap_caps_calloc(kSongSamples, sizeof(int16_t), MALLOC_CAP_SPIRAM));
     g_ambientOk = ambientInit();
     g_headOk = headInit();
     g_ledOk = ledInit();
@@ -439,12 +484,13 @@ void tone(int hz, int ms) {
 }
 
 uint32_t songPlay() {
-    if (g_micOn) return 0;
-    size_t size = kSongEnd - kSongStart;
-    M5.Speaker.playWav(kSongStart, size, 1, kSongChannel, true);
-    uint32_t bytesPerSec;
-    memcpy(&bytesPerSec, kSongStart + 28, 4);
-    return uint64_t(size - 44) * 1000 / bytesPerSec;
+    if (g_micOn || !g_song) return 0;
+    static bool started = false;
+    if (!started) started = xTaskCreatePinnedToCore(decodeSong, "song", 8192, nullptr, 1, nullptr, 0) == pdPASS;
+    // 鳴らす位置に追いつかれないよう、少し先まで音に直ってから鳴らし始める
+    for (int i = 0; i < 50 && g_songReady < kSongRate / 2; ++i) delay(10);
+    M5.Speaker.playRaw(g_song, kSongSamples, kSongRate, false, 1, kSongChannel, true);
+    return uint64_t(kSongSamples) * 1000 / kSongRate;
 }
 
 void songStop() { M5.Speaker.stop(kSongChannel); }
@@ -694,6 +740,7 @@ const uint8_t* picture(Picture p, size_t& size) {
         ONE(shadow), ONE(villain), ONE(villain_knife), ONE(photo), ONE(map), ONE(hall), ONE(device), ONE(fog),
         ONE(post), ONE(post_inside), ONE(post_dawn), ONE(sky), ONE(field), ONE(whale), ONE(whale_sleep), ONE(iron_star),
         ONE(city), ONE(city_sleep), ONE(hill), ONE(water), ONE(train), ONE(roads), ONE(boat),
+        ONE(station), ONE(gate), ONE(signal), ONE(frogs), ONE(crossing), ONE(rail_map), ONE(trolley), ONE(station_clear),
     };
 #undef ONE
     auto& one = kAll[int(p)];

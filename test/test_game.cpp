@@ -969,8 +969,16 @@ static void epilogue() {
     shot("78_finale");
     tap(200, 200);
     CHECK(game::scene() == Scene::Finale);  // すぐには消えない
-    step(12000);
+    step(2500);
     tap(200, 200);
+    CHECK(game::scene() == Scene::Afterword);
+    step(1000);
+    shot("79_afterword");
+    tap(160, 100);               // ボタンの外では戻らない
+    step(20000);
+    CHECK(game::scene() == Scene::Afterword && w.saved.empty());
+    tap(160, 216);
+    CHECK(game::scene() == Scene::Title);
 }
 static void finish() {
     for (int i = 0; i < 5; ++i) CHECK(!game::hasClue(i));
@@ -1281,6 +1289,88 @@ static void bySensor(extra::Play p, const char* name) {
             step(2300);
             w.near = 6;
             break;
+        case P::Gate:
+            CHECK(w.nfcOn && !solvedNow());
+            w.card = 3;
+            step(600);
+            pic("_b");
+            w.card = 0;
+            step(1200);
+            CHECK(!w.nfcOn);
+            break;
+        case P::Signal:
+            w.show = 4; step(1500);       // 先に青を見せると、違うと分かる
+            pic("_wrong");
+            CHECK(!solvedNow());
+            w.show = 8; step(600);        // 手のひらでは進まない
+            CHECK(!solvedNow());
+            w.show = 2; step(1500);
+            pic("_b");
+            w.show = 0; step(300);
+            w.show = 4; step(2000);
+            pic("_c");
+            CHECK(!solvedNow());
+            w.show = 1; step(1900);
+            pic("_d");
+            w.show = 0; step(800);
+            CHECK(!w.cameraOn && w.ruleViolations == 0);
+            break;
+        case P::Frogs: {
+            auto claps = [](std::vector<int> gaps) {
+                for (int i = 0; i < 400 && !w.micOn; ++i) step(20);
+                CHECK(w.micOn);
+                step(800);
+                for (int gap : gaps) { w.sound = 5000; step(60); w.sound = 60; step(gap - 60); }
+            };
+            step(200);
+            pic("_b");
+            claps({400, 400, 400});       // 間が同じだと、合わない
+            step(1300);
+            pic("_again");
+            CHECK(!solvedNow());
+            claps({480, 960, 480, 480, 480, 400});  // 6回でも、リズムが違えば合わない
+            step(1300);
+            CHECK(!solvedNow());
+            claps({480, 960, 400});
+            pic("_c");
+            step(1300);
+            pic("_d");
+            step(1700);
+            CHECK(!w.micOn && w.ruleViolations == 0);
+            break;
+        }
+        case P::Crossing:
+            ++w.remote;
+            step(1500);
+            pic("_b");
+            step(1000);
+            break;
+        case P::Line: {
+            auto trace = [](std::vector<std::pair<int, int>> to) {  // 指を離さずに、点から点へ
+                w.touching = true;
+                w.x = to[0].first; w.y = to[0].second;
+                step(40);
+                for (size_t k = 1; k < to.size(); ++k) {
+                    for (int i = 1; i <= 40; ++i) {
+                        w.x = to[k - 1].first + (to[k].first - to[k - 1].first) * i / 40;
+                        w.y = to[k - 1].second + (to[k].second - to[k - 1].second) * i / 40;
+                        step(20);
+                    }
+                }
+            };
+            const std::pair<int, int> gate = {244, 102}, signal = {76, 182}, frogs = {64, 102}, crossing = {236, 182};
+            trace({gate, frogs});         // 順番が違う
+            pic("_wrong");
+            w.touching = false; step(2000);
+            trace({gate, signal});        // 途中で離した
+            pic("_b");
+            w.touching = false; step(2000);
+            CHECK(!solvedNow());
+            trace({gate, signal, frogs, crossing});
+            pic("_c");
+            w.touching = false; step(1200);
+            break;
+        }
     }
     CHECK(solvedNow());
     step(1600);
@@ -1315,6 +1405,22 @@ static void byFinger(extra::Play p, const char* name) {
         case P::Train: tap(40, 100); tap(280, 100); tap(40, 100); step(2000); break;
         case P::Road: slide(100, 250, 150, 1000); step(2000); break;
         case P::Boat: slide(10, 80, 180, 800, false); step(3600); w.touching = false; break;
+        case P::Gate: slide(262, 263, 176, 1200); step(1500); break;
+        case P::Signal:
+            tap(190, 184); step(700);     // 白が先では違う
+            tap(70, 184); step(700); tap(130, 184); step(700); tap(190, 184); step(1500);
+            break;
+        case P::Frogs: {
+            step(2400);                   // お手本が終わるまで
+            shot((std::string(name) + "_drum").c_str());
+            auto drum = [](int gap) { w.touching = true; w.x = 274; w.y = 160; step(60); w.touching = false; step(gap - 60); };
+            drum(480); drum(960); drum(480); drum(480); drum(960); drum(400);  // 2回ぶん続けて叩いてもよい
+            step(2500);
+            CHECK(!w.micOn);
+            break;
+        }
+        case P::Crossing: for (int i = 0; i < 3; ++i) { tap(160, 168); step(300); } step(2400); break;
+        case P::Line: tap(244, 102); step(300); tap(76, 182); step(300); tap(64, 102); step(300); tap(236, 182); step(1200); break;
         default: break;
     }
     CHECK(solvedNow());
@@ -1322,12 +1428,12 @@ static void byFinger(extra::Play p, const char* name) {
 }
 static void playTale(int index, bool finger, std::vector<int> order = {0, 1, 2, 3}) {
     const extra::Tale& t = extra::kTales[index];
-    const std::string head = std::string(index ? "x2" : "x1") + "0_";
+    const std::string head = std::string("x") + char('1' + index) + "0_";
     openExtras();
-    talkShots = finger ? "" : index ? "x2t" : "x1t";
+    talkShots = finger ? "" : std::string("x") + char('1' + index) + "t";
     talkCount = 0;
     if (!finger) shot("x0_extras");
-    tap(80 + index * 156, 140);
+    tap(160, 76 + index * 64);
     CHECK(game::scene() == Scene::Tale && game::talePart() == kTalk);
     readTalk();
     for (int n = 0; n < t.count; ++n) {
@@ -1344,7 +1450,7 @@ static void playTale(int index, bool finger, std::vector<int> order = {0, 1, 2, 
         }
         int i = n < t.shelf ? order[n] : n;
         CHECK(game::talePart() == kTrial && game::taleTrial() == i);
-        std::string name = std::string(index ? "x2" : "x1") + char('1' + i);
+        std::string name = std::string("x") + char('1' + index) + char('1' + i);
         if (finger) byFinger(t.trials[i].play, name.c_str());
         else bySensor(t.trials[i].play, name.c_str());
         readTalk();
@@ -1692,10 +1798,48 @@ int main(int argc, char** argv) {
         stroke();
         CHECK(game::scene() == Scene::White);
         step(config::kTrialTimeoutMs + 100);
+        shot("14_white_fail");
+        canvas.setFont(kFontUiS);
+        for (const Tr* s : {&ui::kWhiteFail, &ui::kWhiteRisk, &ui::kRetry, &ui::kGoAhead}) hasGlyphs(*s, kFontUiS);
+        CHECK(canvas.textWidth(ui::kWhiteFail) <= 312 && canvas.textWidth(ui::kWhiteRisk) <= 312);
+        CHECK(canvas.textWidth(ui::kRetry) <= 124 && canvas.textWidth(ui::kGoAhead) <= 124);
+        w.show = 1;                  // 選んでもらうまで、勝手には進まない
+        step(30000);
+        CHECK(game::scene() == Scene::White && w.autoColor);
+        w.show = 0;
+        tap(86, 216);                // もう一度
+        step(1000);
+        CHECK(game::scene() == Scene::White && w.autoColor);
+        w.show = 8;
+        step(config::kTrialTimeoutMs);
+        w.show = 0;
+        tap(86, 216);
+        step(1000);
+        white();                     // 今度は写せた
         CHECK(game::scene() == Scene::Operate && !w.autoColor);
         tap(40, 24);
         tap(160, 220);
         CHECK(game::scene() == Scene::Operate);  // 2回目からは認証しない
+        CHECK(w.ruleViolations == 0);
+    });
+    run("白を写せなくても「このまま進む」で操作できる", [] {
+        toIntercom();
+        toStudy();
+        bool failed = false;
+        tap(160, 220);
+        for (int i = 0; i < 400 && game::scene() != Scene::Operate; ++i) {
+            if (game::scene() == Scene::Clap || game::scene() == Scene::Wave || game::scene() == Scene::Boot || game::scene() == Scene::Stroke) {
+                if (game::scene() == Scene::Stroke) stroke();
+                step(1000);
+                continue;
+            }
+            CHECK(game::scene() == Scene::White);
+            step(config::kTrialTimeoutMs + 100);
+            CHECK(game::scene() == Scene::White && w.autoColor);
+            tap(234, 216);
+            failed = true;
+        }
+        CHECK(failed && game::scene() == Scene::Operate && !w.autoColor);
         CHECK(w.ruleViolations == 0);
     });
     run("星: 描き始めの角・向き・大きさ・速さが違ってもよい。紙の画面で初めて操作する", [] {
@@ -2010,6 +2154,8 @@ int main(int argc, char** argv) {
         readAll(Scene::Ending);
         CHECK(game::scene() == Scene::Finale);
         CHECK(w.saved.empty());
+        step(15500);                 // 触れなくても、案内に進む
+        CHECK(game::scene() == Scene::Afterword && w.saved.empty() && (w.extra & 1));
         powerCycle();
         tap(86, 216);
         CHECK(game::scene() == Scene::Prologue);
@@ -2534,7 +2680,9 @@ int main(int argc, char** argv) {
             pages(t.ending, t.endings);
             hasGlyphs(t.title, kFontUiS);
             canvas.setFont(kFontS);
-            fits(t.title, 145, 3);
+            std::string title = static_cast<const char*>(t.title);
+            if (!spaced() && canvas.textWidth(title.c_str()) > 196) std::replace(title.begin(), title.end(), ' ', '\n');
+            fits(title.c_str(), 196, 2);
             for (int i = 0; i < t.count; ++i) {
                 pages(t.trials[i].before, t.trials[i].befores);
                 pages(t.trials[i].after, t.trials[i].afters);
@@ -2544,6 +2692,30 @@ int main(int argc, char** argv) {
             }
         }
         pages(extra::post::kWonder, 1);
+        {
+            canvas.setFont(kFontUiS);
+            int lines = 0;
+            for (const Tr& s : story::kAfterword) {
+                hasGlyphs(s, kFontUiS);
+                fits(s, 296, 3);
+                int n = 1;
+                for (const char* c = s; *c; ++c) n += *c == '\n';
+                lines += spaced() ? game::wrappedLines(s, 296) : n;
+            }
+            CHECK(lines <= 8);       // ボタンに重ならない
+            hasGlyphs(story::kToMenu, kFontUiS);
+            CHECK(canvas.textWidth(story::kToMenu) <= 212);
+        }
+        {
+            using namespace extra::station;
+            canvas.setFont(kFontUiS);
+            for (const Tr* m : {&kDark, &kWatch, &kListening, &kAgain, &kWrongWay, &kOneByOne}) {
+                hasGlyphs(*m, kFontUiS);
+                CHECK(canvas.textWidth(*m) <= 210);
+            }
+            CHECK(canvas.textWidth(kOneByOne) <= 172);
+            hasGlyphs(kBeep, kFontM);
+        }
         canvas.setFont(kFontUiS);
         CHECK(canvas.textWidth(extra::kMenu) <= 96);
         CHECK(canvas.textWidth(extra::kMenuHelp) <= 228);
@@ -2558,13 +2730,33 @@ int main(int argc, char** argv) {
     run("別の物語（Claude 版）: 画面の操作だけで最後まで", [] { playTale(0, true); });
     run("別の物語（ChatGPT 版）: センサーで最後まで", [] { playTale(1, false); });
     run("別の物語（ChatGPT 版）: 画面の操作だけで最後まで", [] { playTale(1, true); });
+    run("別の物語（Gemini 版）: センサーで最後まで", [] { playTale(2, false); });
+    run("別の物語（Gemini 版）: 画面の操作だけで最後まで", [] { playTale(2, true); });
+    run("別の物語（Gemini 版）: カメラが使えなければ、画面での操作をすすめる", [] {
+        w.cameraBroken = true;
+        openExtras();
+        tap(160, 204);
+        readTalk();
+        w.card = 1;
+        step(2000);
+        w.card = 0;
+        step(1600);
+        readTalk();
+        step(3000);
+        CHECK(game::taleTrial() == 1 && game::talePart() == kTrial);
+        shot("x32_nocamera");
+        tap(160, 60);
+        step(700);
+        tap(70, 184); step(700); tap(130, 184); step(700); tap(190, 184); step(1500);
+        CHECK(solvedNow());
+    });
     run("別の物語: 途中でやめても続きから。本編の記録は変わらない。体を回しても鉄の星に届く", [] {
         toIntercom();
         toStudy();
         auto kept = w.saved;
         CHECK(!kept.empty());
         openExtras();
-        tap(80, 140);
+        tap(160, 76);
         readTalk();
         tap(100, 91 + 3 * 40);
         readTalk();
@@ -2583,7 +2775,7 @@ int main(int argc, char** argv) {
         game::begin(&canvas);            // 電源を入れ直す
         step(200);
         tap(60, 24);
-        tap(80, 140);
+        tap(160, 76);
         CHECK(game::scene() == Scene::Extras);  // 続きからか、初めからかを聞く
         step(400);
         shot("x0_extras_continue");
@@ -2606,7 +2798,7 @@ int main(int argc, char** argv) {
     });
     run("別の物語: 初めから暗い部屋では、画面での操作をすすめる", [] {
         openExtras();
-        tap(236, 140);
+        tap(160, 140);
         w.lux = 5;
         readTalk();
         step(1500);

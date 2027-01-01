@@ -56,7 +56,7 @@ bool neckMoving();  // 正面に戻している途中か
 void led(uint8_t r, uint8_t g, uint8_t b);  // 本体の12個すべて。0,0,0 で消灯
 
 void tone(int hz, int ms);
-uint32_t songPlay();  // カセットテープの歌（assets/warabe.wav）を流し、長さ（ミリ秒）を返す
+uint32_t songPlay();  // カセットテープの歌（assets/warabe.mp3）を流し、長さ（ミリ秒）を返す
 void songStop();
 
 // 音を作りながら鳴らす（戦いの曲）。空きがあれば kStreamLen 個ぶんの置き場所が返るので、書いてから streamPush する
@@ -82,6 +82,7 @@ enum class Picture {
     Shadow, Villain, VillainKnife, Photo, Map, Hall, Device, Fog,                         // ダイヤルを合わせた後
     Post, PostInside, PostDawn, Sky, Field, Whale, WhaleSleep, IronStar,                  // 別の物語（Claude 版）
     City, CitySleep, Hill, Water, Train, Roads, Boat,                                    // 別の物語（ChatGPT 版）
+    Station, Gate, Signal, Frogs, Crossing, RailMap, Trolley, StationClear,             // 別の物語（Gemini 版）
 };
 const uint8_t* picture(Picture p, size_t& size);
 
