@@ -71,8 +71,14 @@ static void drag(int from, int to, uint32_t hold = 300) {  // 指で動かし、
     w.touching = false;
     step(60);
 }
-static void openHints() {  // 書斎の歯車から
-    tap(292, 24);
+static void choosePlace(int i) {  // 右上のボタンから。0=父の書斎 1=紗世の部屋 2=設定
+    tap(256, 24);
+    CHECK(game::choosingPlace());
+    tap(232, 72 + i * 50);
+    CHECK(!game::choosingPlace());
+}
+static void openHints() {  // 書斎の右上のボタンから
+    choosePlace(2);
     CHECK(game::scene() == Scene::Settings);
     tap(80, 211);
     CHECK(game::scene() == Scene::Hint);
@@ -2079,7 +2085,18 @@ int main(int argc, char** argv) {
     fits(story::kHero, 92, 1);
     for (const char* l : story::kCommands) fits(l, 250, 1);
     checkFits(story::kPlea.text);
-    checkFits(story::kStudy.text);
+    for (auto& p : story::kStudy) checkFits(p.text);
+    for (auto& p : story::kSayoGreet) checkFits(p.text);
+    canvas.setFont(kFontUiS);
+    for (const char* t : {kRooms[0].title, story::kSayoRoom}) fits(t, 92, 1);  // 右上のボタン
+    for (auto& t : story::kTopics) {
+        canvas.setFont(kFontUiS);
+        fits(t.label, 136, 1);
+        for (int i = 0; i < t.count; ++i) {
+            checkFits(t.answers[i].text);
+            hasGlyphs(t.answers[i].text, kFontM);
+        }
+    }
     for (const char* t : {story::kToyIntro, story::kKeyFound, story::kDrawerLocked, story::kDrawerOpen, story::kDeskIntro,
                     story::kShelfIntro, story::kTapeIntro, story::kNoteIntro, story::kTarotIntro, story::kSafeIntro,
                     story::kGlassesIntro, story::kBookIntro}) checkFits(t);
@@ -2122,10 +2139,9 @@ int main(int argc, char** argv) {
     if (spaced()) for (const char* l : yoko(story::kLetterEn, story::kLetterKo)) fits(l, 112, 1);
     if (spaced()) for (const char* l : yoko(story::kBookEn, story::kBookKo)) fits(l, 112, 6);
     for (auto& room : kRooms) for (auto& s : room.spots) if (s.label) fits(s.label, 130, 1);
-    fits(kRooms[0].title, 98, 1);  // 右にダイヤルのボタンが出る
     canvas.setFont(kFontM);
     for (const char* l : story::kNote) fits(l, 272, 1);
-    for (auto* page : {&story::kPrologue[0], &story::kPrologue[1], &story::kPrologue[2], &story::kPlea, &story::kStudy,
+    for (auto* page : {&story::kPrologue[0], &story::kPrologue[1], &story::kPrologue[2], &story::kPlea, &story::kStudy[0], &story::kStudy[1],
                        &story::kBothOk, &story::kCamOnly, &story::kMicOnly, &story::kNone}) hasGlyphs(page->text, kFontM);
     for (auto& page : story::kTruth) hasGlyphs(page.text, kFontM);
     for (auto& page : story::kEnding) hasGlyphs(page.text, kFontM);
@@ -3096,6 +3112,103 @@ int main(int argc, char** argv) {
         CHECK(!game::guiding());
         CHECK(w.ruleViolations == 0);
     });
+    run("紗世の部屋: 右上のボタンから訪ねる。調べた品のことだけ尋ねられ、答えは順に変わる", [] {
+        auto menu = [](const char* name) {
+            tap(256, 24);
+            CHECK(game::choosingPlace());
+            step(100);
+            shot(name);
+        };
+        toIntercom();
+        toStudy();
+        menu("27_places_study");
+        tap(40, 120);  // 外に触れると閉じる。下の品は開かない
+        CHECK(!game::choosingPlace() && game::scene() == Scene::Study);
+        menu("27_places_study");
+        tap(232, 72);  // いまいる所
+        CHECK(!game::choosingPlace() && game::scene() == Scene::Study);
+        enterRoom(Scene::Desk);
+        choosePlace(0);  // 机の上からは、部屋全体に帰る
+        CHECK(game::scene() == Scene::Study);
+        enterRoom(Scene::Shelf);
+        auto kept = w.saved;
+        choosePlace(1);
+        CHECK(game::scene() == Scene::Sayo && !game::asking());
+        step(4000);
+        shot("28_sayo_greet_0");
+        tap(160, 200);
+        CHECK(game::asking());
+        step(400);
+        shot("28_sayo_ask_memo");
+        for (auto [x, y] : {std::pair{236, 180}, {84, 217}, {236, 217}}) tap(x, y);  // まだ調べていない品は出ない
+        CHECK(game::asking());
+        auto ask = [](int x, int y, const char* name) {
+            step(400);
+            tap(x, y);
+            CHECK(!game::asking());
+            step(5000);
+            shot(name);
+            tap(160, 200);
+            CHECK(game::asking());
+            tap(x, y);  // 二度押しでは選ばない
+            CHECK(game::asking());
+        };
+        ask(84, 180, "28_sayo_memo_0");
+        ask(84, 180, "28_sayo_memo_1");
+        step(400);
+        tap(84, 180);  // 話の途中で書斎に帰れる。元の画面に帰り、進み具合は変わらない
+        tap(40, 24);
+        CHECK(game::scene() == Scene::Shelf && w.saved == kept);
+        for (Scene s : {Scene::Note, Scene::Tarot, Scene::Book}) {
+            enterRoom(roomOf(s));
+            tapSpot(game::scene(), s);
+            readIntro();
+            tap(40, 24);
+        }
+        choosePlace(1);
+        step(4000);
+        shot("28_sayo_greet_1");
+        menu("27_places_sayo");  // 話の途中でも選べる
+        tap(232, 172);
+        CHECK(game::scene() == Scene::Settings);
+        tap(40, 24);
+        CHECK(game::scene() == Scene::Sayo && game::asking());  // 設定から戻ったら、続きから
+        step(400);
+        shot("28_sayo_ask_all");
+        ask(236, 180, "28_sayo_note_0");
+        ask(84, 217, "28_sayo_tarot_0");
+        ask(84, 217, "28_sayo_tarot_1");
+        ask(236, 217, "28_sayo_book_0");
+        choosePlace(0);
+        CHECK(game::scene() == Scene::Study);
+        // 絵を手に入れると、迎える言葉が変わる
+        auto skipOne = [] {  // 進行役の早送り
+            w.touching = true;
+            w.x = 300;
+            w.y = 20;
+            step(3200);
+            w.touching = false;
+            step(100);
+        };
+        skipOne();
+        CHECK(game::scene() == Scene::Clue);
+        skipOne();
+        CHECK(atStudy() && !game::choosingPlace());
+        choosePlace(1);
+        step(4000);
+        shot("28_sayo_greet_2");
+        skipOne();
+        CHECK(atStudy());
+        for (int i = 0; i < 4; ++i) {
+            skipOne();
+            skipOne();
+        }
+        choosePlace(1);
+        step(4000);
+        shot("28_sayo_greet_3");
+        tap(40, 24);
+        CHECK(atStudy());
+    });
     run("ヒント3: 解答動画のQRコード。歯車を押し続けると、進行役の早送りになる", [] {
         toIntercom();
         toStudy();
@@ -3230,7 +3343,7 @@ int main(int argc, char** argv) {
         // 遊んでいる途中でも変えられる。元の画面に帰り、手に入れたものも残る
         enterRoom(Scene::Shelf);
         kept = w.saved;
-        tap(292, 24);
+        choosePlace(2);
         step(100);
         shotDir = dir;
         shot("26_settings");
@@ -3246,7 +3359,7 @@ int main(int argc, char** argv) {
         tap(40, 24);
         CHECK(game::scene() == Scene::Shelf && w.saved == kept);
         // メニューに戻っても、続きから遊べる
-        tap(292, 24);
+        choosePlace(2);
         canvas.setFont(kFontUiS);
         for (Lang l : {Lang::Ja, Lang::En, Lang::Zh, Lang::Tw, Lang::Ko}) {
             lang = l;

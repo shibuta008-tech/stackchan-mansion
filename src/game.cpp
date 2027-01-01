@@ -153,7 +153,12 @@ int songHeard;          // わらべ歌を何行目まで聴いたか。1行で�
 Scene settingsFrom;      // 設定を閉じたら帰る画面
 int hintTab;            // 0=センサーの説明書 1=操作中のガイド 2=解答動画
 int sensor = -1;        // 説明書で開いているセンサー。-1 は一覧
-bool gearHeld;          // 歯車に触れている。離したら設定を開く
+bool gearHeld;          // 右上のボタンに触れている。離したら開く
+bool placesOpen;        // 行き先（父の書斎・紗世の部屋・設定）を選んでいるところ
+const Page* sayoLine;   // 紗世がいま話していること。nullptr なら、尋ねることを選んでいる
+uint32_t sayoAskAt;     // 選べるようになった時刻
+int sayoAsked[std::size(story::kTopics)];  // 尋ねた回数。答えを順に言うため
+bool sayoMet;           // 部屋を一度訪ねた
 // 指で動かす一覧
 struct List {
     float y, speed;       // 上にどれだけ送ったか（px）と、その速さ（px/秒）
@@ -733,6 +738,7 @@ void go(Scene next) {
     }
     if (next == Scene::Study || next == Scene::Desk || next == Scene::Shelf) room = next;
     if (next == Scene::Title) room = Scene::Study;
+    const bool fromSettings = cur == Scene::Settings;
     cur = next;
     int intro = introIndex(next);
     introText = nullptr;
@@ -740,7 +746,7 @@ void go(Scene next) {
     if (intro >= 0) seen |= 1 << intro;
     t0 = pageAt = hal::now();
     page = 0;
-    gearHeld = false;
+    gearHeld = placesOpen = false;
     sensor = -1;
     hal::log("scene %d", int(next));
     if (playAt) hal::songStop();
@@ -763,11 +769,20 @@ void go(Scene next) {
             memset(solved, 0, sizeof(solved));
             windowsOpen = hasKey = drawerOpen = authed = everAuthed = shortAuth = chartFound = false;
             notebookTab = songHeard = 0;
+            memset(sayoAsked, 0, sizeof(sayoAsked));
+            sayoMet = false;
             seen = 0;
             guide = false;
             hintTab = 0;
             list = {};
             break;
+        case Scene::Sayo: {
+            const int found = int(std::count(solved, solved + 5, true));
+            sayoLine = fromSettings ? nullptr : &story::kSayoGreet[!sayoMet ? 0 : windowsOpen || found == 5 ? 3 : found ? 2 : 1];
+            sayoMet = true;
+            sayoAskAt = hal::now();
+            break;
+        }
         case Scene::Maze:
             ballX = ballY = 0.5f * kCell;
             ballVx = ballVy = 0;
@@ -1369,10 +1384,10 @@ bool introduced() {
 
 // ---- 書斎を見回す画面 ----
 // ダイヤルは、頭を叩いて一度開くまで書斎に現れない。「戻る」の二度押しと重ならない場所に置く
-constexpr Rect kDialsButton = {110, 8, 100, 32};
+constexpr Rect kDialsButton = {84, 8, 100, 32};
 constexpr Rect kGearButton = {272, 8, 40, 32};
 
-// 右上の歯車を描く。離した瞬間に設定を開き、触れている間から true を返す（ほかの操作を受け付けない）。
+// タイトルの右上の歯車を描く。離した瞬間に設定を開き、触れている間から true を返す（ほかの操作を受け付けない）。
 // 右上は、押し続けると進行役の早送りになるので、触れただけでは開かない
 void drawGear() {
     const Rect& r = kGearButton;
@@ -1392,6 +1407,55 @@ bool gearTouched() {
     hal::tone(700, 25);
     settingsFrom = cur;
     go(Scene::Settings);
+    return true;
+}
+
+// 書斎と紗世の部屋の右上。いまいる所の名前が出ていて、押すと行き先を選べる
+constexpr Rect kPlaceButton = {196, 8, 116, 32};
+void drawPlace(bool open) {
+    const Rect& r = kPlaceButton;
+    const char* name = cur == Scene::Sayo ? story::kSayoRoom : kRooms[0].title;
+    if (open) drawButton(r, "", kFontUiS);
+    else drawBack(r, "");
+    g->setFont(kFontUiS);
+    g->setTextColor(open ? kInk : kText);
+    g->setTextDatum(textdatum_t::middle_center);
+    g->drawString(name, r.x + (r.w - 14) / 2, r.y + r.h / 2);
+    g->setTextDatum(textdatum_t::top_left);
+    const int x = r.x + r.w - 13, y = r.y + r.h / 2, up = open ? -1 : 1;
+    g->fillTriangle(x - 5, y - 3 * up, x + 5, y - 3 * up, x, y + 4 * up, open ? kInk : kGold);
+}
+
+// 行き先を選ぶ。選んでいる間と、ボタンに触れている間は true（ほかの操作を受け付けない）。
+// 歯車と同じく、離したときに開く（右上は、押し続けると進行役の早送りになる）
+bool choosePlace() {
+    if (!placesOpen) {
+        if (hit(kPlaceButton)) gearHeld = true;
+        if (!gearHeld) return false;
+        if (hal::touch().down) return true;
+        gearHeld = false;
+        placesOpen = true;
+        hal::tone(700, 25);
+        return true;
+    }
+    shade(0, 240);
+    drawPlace(true);
+    const bool inSayo = cur == Scene::Sayo;
+    const Tr kNames[] = {kRooms[0].title, story::kSayoRoom, ui::kSettings};
+    constexpr Scene kTo[] = {Scene::Study, Scene::Sayo, Scene::Settings};
+    int chosen = -1;
+    for (int i = 0; i < 3; ++i) {
+        const Rect r = {152, 52 + i * 50, 160, 40};
+        if (i == int(inSayo)) drawButton(r, kNames[i], kFontUiS);  // いまいる所は金色
+        else drawBack(r, kNames[i]);
+        if (hit(r)) chosen = i;
+    }
+    if (!hal::touch().pressed) return true;
+    hal::tone(700, 25);
+    placesOpen = false;  // ほかの所に触れたら閉じる
+    if (chosen < 0 || cur == kTo[chosen]) return true;
+    if (chosen == 2) settingsFrom = cur;
+    go(kTo[chosen]);
     return true;
 }
 
@@ -1450,10 +1514,10 @@ void tickRoom() {
     drawPicture(r.picture);
     g->setFont(kFontS);
     g->setTextColor(kGold);
-    if (whole || !windowsOpen) g->drawString(r.title, whole ? 10 : 84, 15);  // 机と本棚では、ダイヤルに場所を譲る
+    if (!whole && !windowsOpen) g->drawString(r.title, 84, 15);  // ダイヤルが出たら、場所を譲る
     if (!whole) drawBack();
     if (windowsOpen) drawButton(kDialsButton, tr("ダイヤル", "Dials", "密码盘", "密碼盤", "다이얼"), kFontUiS);
-    drawGear();
+    drawPlace(false);
     for (const Spot& s : r.spots) {
         if (!s.label) continue;
         g->setFont(kFontS);
@@ -1467,7 +1531,7 @@ void tickRoom() {
         if (spent(s.to)) grayOut({s.x, s.y, s.w, s.h});
     }
     if (introduced()) return;
-    if (gearTouched()) return;
+    if (choosePlace()) return;
     if (windowsOpen && pressed(kDialsButton)) {
         go(Scene::Dials);
         return;
@@ -1485,6 +1549,50 @@ void tickRoom() {
         return;
     }
     operateButton(208, 28);
+}
+
+// ---- 紗世の部屋 ----
+// 迎える言葉のあと、尋ねることを選ぶ。答えを読み終えて触れると、また選べる
+void tickSayo() {
+    const bool top = placesOpen || gearHeld || hit(kBackButton) || hit(kPlaceButton);  // 上のボタンを押しても、話は進めない
+    if (sayoLine && top) {
+        drawDialog(*sayoLine);
+    } else if (sayoLine) {
+        if (dialog(sayoLine, 1)) {
+            sayoLine = nullptr;
+            sayoAskAt = hal::now();
+        }
+    } else {
+        drawPicture(hal::Picture::Saya, 136);
+        g->fillRect(0, 136, 320, 104, kPanel);
+        g->drawFastHLine(0, 136, 320, kGold);
+        g->setFont(kFontS);
+        g->setTextColor(kText);
+        centered(story::kSayoAsk, 142);
+    }
+    const Page* picked = nullptr;
+    if (!sayoLine) {
+        constexpr Scene kItem[] = {Scene::Memo, Scene::Note, Scene::Tarot, Scene::Book};  // 父のメモは初めから尋ねられる
+        int place = 0;
+        for (size_t i = 0; i < std::size(story::kTopics); ++i) {
+            if (i && !wasSeen(kItem[i])) continue;
+            const Rect r = {12 + place % 2 * 152, 164 + place / 2 * 37, 144, 32};
+            ++place;
+            drawButton(r, story::kTopics[i].label, kFontUiS);
+            // 話を終えるときの二度押しでは選ばない
+            if (top || hal::now() - sayoAskAt < 250 || !pressed(r)) continue;
+            picked = &story::kTopics[i].answers[sayoAsked[i]++ % story::kTopics[i].count];
+        }
+    }
+    drawBack();
+    drawPlace(false);
+    if (picked) {
+        sayoLine = picked;
+        pageAt = hal::now();
+        return;
+    }
+    if (choosePlace()) return;
+    backTo(room);
 }
 
 // ---- カセットテープ ----
@@ -3411,7 +3519,7 @@ void tickLanguage() {
     if (chooseLanguage(114, 46, false)) go(Scene::Title);
 }
 
-// ---- 設定。歯車で開く ----
+// ---- 設定。タイトルの歯車か、書斎の右上のボタンで開く ----
 constexpr int kVolumeTop = int(std::size(config::kVolumes)) - 1;
 int volume;  // 音量の目盛り。0 は消音
 void setVolume(int level) {
@@ -3587,6 +3695,7 @@ void skip() {
             hasKey = true;
             go(Scene::Key);
             break;
+        case Scene::Sayo:
         case Scene::Key: go(room); break;
         case Scene::Drawer:
             drawerOpen = true;
@@ -3722,11 +3831,12 @@ void tick() {
             tickStroke();
             break;
         case Scene::StudyIntro:
-            if (dialog(&story::kStudy, 1)) go(room);
+            if (dialog(story::kStudy, std::size(story::kStudy))) go(room);
             break;
         case Scene::Study:
         case Scene::Desk:
         case Scene::Shelf: tickRoom(); break;
+        case Scene::Sayo: tickSayo(); break;
         case Scene::Tape: tickTape(); break;
         case Scene::Note: tickNote(); break;
         case Scene::Tarot: tickTarot(); break;
@@ -3775,6 +3885,8 @@ bool hasClue(int index) { return solved[index]; }
 bool hasChart() { return chartFound; }
 bool guiding() { return guide; }
 bool introducing() { return introText != nullptr; }
+bool choosingPlace() { return placesOpen; }
+bool asking() { return cur == Scene::Sayo && !sayoLine; }
 void ball(float& x, float& y) {
     x = ballX / kCell;
     y = ballY / kCell;

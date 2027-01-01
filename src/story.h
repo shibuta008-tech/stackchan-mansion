@@ -85,7 +85,49 @@ constexpr Tr kNameButton = {"名前を言う", "Say my name", "说出名字", "�
 constexpr Tr kPleaseWait = {"少々お待ちください", "One moment, please", "请稍等", "請稍候", "잠시만 기다려 주세요"};
 
 // ---- 書斎 ----
-constexpr Page kStudy = {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"ここが父の書斎です。\n気になるものがあれば、\n調べてみてください。", "This is my father's study. If anything catches your eye, please take a closer look.", "这里是父亲的书房。\n若有在意的东西，\n请尽管查看。", "這裡是父親的書房。\n若有在意的東西，\n請儘管查看。", "아버지의 서재입니다.\n신경 쓰이는 것이 있으면\n살펴봐 주세요."}, Pic::Saya};
+constexpr Page kStudy[] = {
+    {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"ここが父の書斎です。\n気になるものがあれば、\n調べてみてください。", "This is my father's study. If anything catches your eye, please take a closer look.", "这里是父亲的书房。\n若有在意的东西，\n请尽管查看。", "這裡是父親的書房。\n若有在意的東西，\n請儘管查看。", "아버지의 서재입니다.\n신경 쓰이는 것이 있으면\n살펴봐 주세요."}, Pic::Saya},
+    {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"私は自分の部屋におります。\nご用のときは、いつでも\nお声をかけてください。", "I shall be in my own room. Should you need anything, please come and see me.", "我会在自己的房间里。\n有事的话，\n请随时来找我。", "我會在自己的房間裡。\n有事的話，\n請隨時來找我。", "저는 제 방에 있을게요.\n필요하시면 언제든\n찾아와 주세요."}, Pic::Saya},
+};
+
+// ---- 紗世の部屋 ----
+// 右上のボタンから、いつでも訪ねられる。手がかりについて尋ねると、ヒントになることを言う。
+// この紗世は偽者なので、娘らしくないところを、気づくかどうかくらいに混ぜてある
+constexpr Tr kSayoRoom = {"紗世の部屋", "Sayo's room", "纱世的房间", "紗世的房間", "사요의 방"};
+constexpr Tr kSayoAsk = {"何について、お話ししましょう？", "What shall we talk about?", "想聊些什么呢？", "想聊些什麼呢？", "무엇이 궁금하세요?"};
+// 迎えるときの言葉。初めて訪ねたとき、まだ絵がないとき、絵を手に入れたとき、絵がそろったかダイヤルが出たとき
+constexpr Page kSayoGreet[] = {
+    {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"久しぶりの部屋なもので、\nどうも落ち着かなくて……。\n何か、ご用でしょうか？", "I have not used this room in so long. I cannot settle... Did you need something?", "好久没待在这房间了，\n总有些静不下心……\n您有什么事吗？", "好久沒待在這房間了，\n總有些靜不下心……\n您有什麼事嗎？", "오랜만에 온 방이라\n마음이 안 놓이네요……\n무슨 일이신가요?"}, Pic::SayaSad},
+    {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"探偵さま。\n父の遺した謎は、\n解けそうでしょうか？", "Detective. My father's riddle... do you think you can solve it?", "侦探。\n家父留下的谜，\n能解开吗？", "偵探。\n家父留下的謎，\n能解開嗎？", "탐정님.\n아버지의 수수께끼는\n풀릴 것 같나요?"}, Pic::SayaPlea},
+    {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"少しずつ、近づいている\nのですね。……父は、何を\n隠していたのでしょう。", "So you are getting closer, little by little. What was my father hiding, I wonder...", "一点一点，接近了呢。\n……父亲他，\n究竟藏了什么呢？", "一點一點，接近了呢。\n……父親他，\n究竟藏了什麼呢？", "조금씩 다가가고 있군요.\n……아버지는 무엇을\n숨기셨던 걸까요."}, Pic::SayaSad},
+    {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"もうすぐ、なのですね。\n……ふふ。とても、\n楽しみにしております。", "It will not be long now, will it? ...Hm-hm. I am so looking forward to it.", "就快了呢。\n……呵呵，\n我非常期待。", "就快了呢。\n……呵呵，\n我非常期待。", "이제 곧이군요.\n……후훗. 정말\n기대하고 있을게요."}, Pic::Saya},
+};
+// 父のメモのほかは、書斎でその品を一度調べるまで選べない。尋ねるたびに、答えを順に言う
+constexpr Page kSayoMemo[] = {
+    {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"父のメモ、ですか……。\nよく分かりませんけれど、\n部屋を暗くするのでしょうか？", "My father's memo...? I do not quite follow it, but might one darken the room?", "父亲的便条吗……\n我也不太明白，\n是要把房间弄暗吗？", "父親的字條嗎……\n我也不太明白，\n是要把房間弄暗嗎？", "아버지의 쪽지요……?\n잘 모르겠지만, 방을\n어둡게 하는 걸까요?"}, Pic::SayaSad},
+    {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"「三タビ」とありますね。\n何かを、三度\n叩くのでしょうか？", "It says \"three times\", does it not? Is there something one should knock on?", "上面写着“三”呢。\n是要把什么东西，\n敲三下吗？", "上面寫著「三」呢。\n是要把什麼東西，\n敲三下嗎？", "「세 번」이라고 있네요.\n무언가를 세 번\n두드리는 걸까요?"}, Pic::SayaPlea},
+};
+constexpr Page kSayoNote[] = {
+    {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"父が、こんな文章を……。\n何かに合わせて、手拍子を\nするのでしょうか？", "My father wrote such a thing...? Might one clap along, in time with something?", "父亲竟写过这种文章……\n是要跟着什么，\n一起拍手吗？", "父親竟寫過這種文章……\n是要跟著什麼，\n一起拍手嗎？", "아버지가 이런 글을……?\n무언가에 맞춰\n손뼉을 치는 걸까요?"}, Pic::SayaSad},
+};
+constexpr Page kSayoTarot[] = {
+    {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"逆さま……。逆さまの男は、\n北欧神話のオーディンだと\nいう説もあるそうですよ。", "Upside down... Some say this upside-down man is Odin, from the old Norse myths.", "倒着……倒吊的男人，\n也有人说，他就是\n北欧神话里的奥丁。", "倒著……倒吊的男人，\n也有人說，他就是\n北歐神話裡的奧丁。", "거꾸로…… 거꾸로 된\n이 남자가 북유럽 신화의\n오딘이라는 설도 있대요."}, Pic::Saya},
+    {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"太陽は、光を表すの\nでしょうか？　でも、なぜ\n逆さまなのでしょう……。", "Does the sun stand for light, I wonder? But then, why is he upside down...?", "太阳代表的是光吗？\n可是，为什么\n要倒过来呢……", "太陽代表的是光嗎？\n可是，為什麼\n要倒過來呢……", "태양은 빛을 뜻할까요?\n그런데 왜\n거꾸로일까요……"}, Pic::SayaSad},
+};
+constexpr Page kSayoBook[] = {
+    {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"見えない光で、離れた物を？\nふふっ。まるでリモコン\nみたいですね。", "Moving distant things with a light no one can see? Hee hee! Just like a remote control.", "用看不见的光操纵远处？\n呵呵，简直就像\n遥控器一样呢。", "用看不見的光操縱遠處？\n呵呵，簡直就像\n遙控器一樣呢。", "보이지 않는 빛으로요?\n후훗. 꼭 리모컨\n같네요."}, Pic::Saya},
+};
+struct Topic {
+    Tr label;
+    const Page* answers;
+    int count;
+};
+constexpr Topic kTopics[] = {
+    {{"父のメモについて", "Father's memo", "关于父亲的便条", "關於父親的字條", "아버지의 쪽지"}, kSayoMemo, 2},
+    {{"黒い手帳について", "Black notebook", "关于黑色手账", "關於黑色手帳", "검은 수첩"}, kSayoNote, 1},
+    {{"タロットについて", "Tarot cards", "关于塔罗牌", "關於塔羅牌", "타로 카드"}, kSayoTarot, 2},
+    {{"念力研究について", "Telekinesis", "关于念力研究", "關於念力研究", "염력 연구"}, kSayoBook, 1},
+};
 
 // カセットテープのわらべ歌。歌声は assets/warabe.mp3。
 // 意味: StackChan を横に寝かせ、数を数えながら触らずに待つと（10秒）、寝言で絵を教える。

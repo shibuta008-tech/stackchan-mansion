@@ -22,12 +22,14 @@ enum class Scene {
     Hint,
     // 日本語か英語かを選ぶ。初めて電源を入れたときだけ、タイトルの前に出る
     Language,
-    // タイトルと書斎の右上の歯車で開く。言語の切り替えと、書斎から開いたときはヒントのボタンがある
+    // タイトルの歯車か、書斎の右上のボタンから開く。言語の切り替えと、書斎から開いたときはヒントのボタンがある
     Settings,
     // 本編を終えると遊べる、AI が書いた物語。選ぶ画面（Extras）と、物語の中（Tale。進み方は extra_play.h）
     Extras, Tale,
     // 電源を入れたときに流す短い動画
-    Opening
+    Opening,
+    // 紗世の部屋。右上のボタンから訪ね、手がかりについて尋ねる
+    Sayo
 };
 
 void begin(LGFX_Sprite* canvas);
@@ -41,6 +43,8 @@ bool micWorks();
 bool hasClue(int index);
 bool hasChart();
 bool guiding();      // 操作中のガイドを出す設定か
+bool choosingPlace();  // 右上のボタンで、行き先を選んでいるところか
+bool asking();         // 紗世の部屋で、尋ねることを選んでいるところか
 bool introducing();  // 初めて選んだ品の解説を出しているか
 void ball(float& x, float& y);      // 迷路の球の位置（マス単位）
 const char* mazeRow(int row);  // 奇数の行と列がマス、偶数が壁の線
