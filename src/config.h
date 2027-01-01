@@ -53,8 +53,7 @@ constexpr uint32_t kSleepClosingMs = 1500; // 目を閉じるのにかける時�
 constexpr uint32_t kSleepMs = 10000;       // 寝言をいい始めるまで
 constexpr float kTiltOver = 0.75f;         // 横向き・逆さとみなす傾き（1.0 で真横・真逆さ）
 constexpr float kStillG = 0.15f;           // これより大きく揺れたら「放置」をやり直す
-constexpr float kLightRise = 3.0f;         // 逆さにした直後の何倍で「ライトが当たった」とみなすか
-constexpr int kLightAdd = 100;             // かつ、これ以上明るくなること
+constexpr int kTarotLight = 2000;          // タロット。逆さのまま、明るさの生値がこれを超えたら「ライトが当たった」とみなす
 constexpr uint32_t kLightHoldMs = 600;
 // 3Dメガネ。カメラに赤と青を写す。赤と青とみなす基準は color.h
 constexpr float kColorShare = 8;           // 映像の何%を占めたら「写した」とみなすか

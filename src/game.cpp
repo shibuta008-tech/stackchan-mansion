@@ -2477,16 +2477,16 @@ void tickOperate() {
     } else if (pose == Pose::Down) {
         int lux = hal::ambient();
         lightBase = std::min(lightBase, lux);
-        float limit = std::max<float>(lightBase * config::kLightRise, lightBase + config::kLightAdd);
+        bool lit = lux > config::kTarotLight;
         if (guideFor(Scene::Tarot)) {
             // ベージュの丸がゆっくり脈打って光を待ち、ライトが近づくほど広がる。まぶしそうに目を細める
-            float light = hal::ambientOk() ? std::min(1.0f, std::max(0.0f, (lux - lightBase) / (limit - lightBase))) : 0;
+            float light = !hal::ambientOk() ? 0 : lit ? 1 : float(lux - lightBase) / (config::kTarotLight + 1 - lightBase);
             float v = 0.62f + 0.13f * light;
             glow = 44 + int(6 * sinf(now / 300.0f) + light * 156);
             glowColor = rgb(int(222 * v), int(192 * v), int(136 * v));
             lid = 1 - light * 0.7f;
         }
-        if (hal::ambientOk() && lux < limit) lightAt = 0;
+        if (hal::ambientOk() && !lit) lightAt = 0;
         else if (!lightAt) lightAt = now;
         if (lightAt && now - lightAt > (hal::ambientOk() ? config::kLightHoldMs : 3000)) {
             hal::log("light=%d base=%d", lux, lightBase);

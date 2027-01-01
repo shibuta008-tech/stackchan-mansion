@@ -222,7 +222,7 @@ python3 tools/make_bgm.py
 | `signal sees …`（あまやどり駅の信号機。0=赤、1=青、2=白） | `kColorShare` `kColorLooks` `kPaleBlue` |
 | `frogs … …`（あまやどり駅の拍手。間の長さ、ミリ秒） | `kRhythmMinRms` `kClapOverNoise`、`src/extra_play.h` の `frogBeatOk` |
 | `remote` | `kRemoteMarks` |
-| `light=… base=…` | `kLightRise` `kLightAdd` |
+| `light=… base=…` | `kTarotLight` |
 | `neck warning moved=…` `neck moved=…`（0.1度単位） | `kNeckDeg` `kNeckTouchDeg` |
 | `neck home done=左右,上下` | `kNeckFrontYaw` `kNeckFrontPitch` |
 | `star no size=… bend=…` | `src/star.h` の `kMinSize` `kMaxBend` など |

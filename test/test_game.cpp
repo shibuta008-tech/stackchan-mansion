@@ -740,8 +740,11 @@ static void tarot() {
     w.lux = 800;
     step(300);
     shot("50_light");
-    w.lux = 6000;
-    step(700);
+    w.lux = 2000;  // 2000 ちょうどでは、まだ足りない
+    step(2000);
+    CHECK(game::scene() == Scene::Operate);
+    w.lux = 2001;
+    step(800);
     w.lux = 380;
     closeClue(4, "51_clue5");
 }
