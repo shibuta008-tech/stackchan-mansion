@@ -314,6 +314,7 @@ constexpr Tr kStrokeOk = {"タッチを検知しました", "Touch detected", "�
 constexpr Tr kNotebook = {"メモ", "Notes", "笔记", "筆記", "노트"};
 constexpr Tr kSettings = {"設定", "Settings", "设置", "設定", "설정"};
 constexpr Tr kLanguage = {"言語 / Language", "言語 / Language", "语言 / Language", "語言 / Language", "언어 / Language"};
+constexpr Tr kVolume = {"音量", "Volume", "音量", "音量", "음량"};
 constexpr Tr kHint = {"ヒント", "Hints", "提示", "提示", "힌트"};
 constexpr Tr kHintTabs[] = {{"ヒント1", "Hint 1", "提示1", "提示1", "힌트1"}, {"ヒント2", "Hint 2", "提示2", "提示2", "힌트2"}, {"ヒント3", "Hint 3", "提示3", "提示3", "힌트3"}};
 

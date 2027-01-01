@@ -97,7 +97,9 @@ constexpr int kStarRejoin = 45;            // 続きとみなす距離（画面�
 constexpr uint8_t kFaceBrightness = 255;
 constexpr uint32_t kBootMs = 2000;           // 初めて操作するときの起動画面の長さ
 constexpr uint32_t kTrialTimeoutMs = 25000;  // 検知できないとき次の方法に切り替えるまで
-constexpr uint8_t kVolume = 140;             // 全体の音量 0-255
+// 全体の音量 0-255。設定画面の5つの目盛りで、先頭は消音。183 を超えると、大きな音が割れる
+constexpr uint8_t kVolumes[] = {0, 60, 85, 110, 140, 180};
+constexpr int kVolumeDefault = 4;            // 初めの目盛り
 constexpr float kToneLevel = 0.5f;           // 効果音の大きさ 0-1（歌には影響しない）
 constexpr float kBgmLevel = 0.68f;           // 戦いの曲の大きさ 0-1。0 で鳴らさない
 

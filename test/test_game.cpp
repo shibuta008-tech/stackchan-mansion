@@ -69,7 +69,7 @@ static void drag(int from, int to, uint32_t hold = 300) {  // 指で動かし、
 static void openHints() {  // 書斎の歯車から
     tap(292, 24);
     CHECK(game::scene() == Scene::Settings);
-    tap(160, 205);
+    tap(160, 211);
     CHECK(game::scene() == Scene::Hint);
 }
 static void closeHints() {
@@ -2636,9 +2636,9 @@ int main(int argc, char** argv) {
         shotDir = dir;
         shot("26_settings_title");
         shotDir.clear();
-        tap(160, 205);  // ヒントのボタンは、書斎に入るまで出ない
+        tap(160, 211);  // ヒントのボタンは、書斎に入るまで出ない
         CHECK(game::scene() == Scene::Settings);
-        tap(64, 96);
+        tap(64, 68);
         CHECK(game::scene() == Scene::Settings && w.language == int(Lang::Ja) && !english());
         CHECK(w.saved == kept);
         tap(40, 24);
@@ -2653,17 +2653,44 @@ int main(int argc, char** argv) {
         shotDir = dir;
         shot("26_settings");
         shotDir.clear();
-        tap(256, 96);
+        tap(256, 68);
         CHECK(korean() && w.language == int(Lang::Ko));
-        tap(112, 144);
+        tap(112, 112);
         CHECK(lang == Lang::Zh && w.language == int(Lang::Zh));
-        tap(208, 144);
+        tap(208, 112);
         CHECK(lang == Lang::Tw && w.language == int(Lang::Tw));
-        tap(160, 96);
+        tap(160, 68);
         CHECK(english() && w.language == int(Lang::En));
         tap(40, 24);
         CHECK(game::scene() == Scene::Shelf && w.saved == kept);
         shotDir = dir;
+    });
+    run("設定: 全体の音量を変えられる。電源を切っても残る", [] {
+        const int top = int(std::size(config::kVolumes)) - 1;
+        CHECK(w.volume == config::kVolumes[config::kVolumeDefault] && w.level == -1);
+        canvas.setFont(kFontUiS);
+        hasGlyphs(ui::kVolume, kFontUiS);
+        CHECK(canvas.textWidth(ui::kVolume) <= 84);
+        step(200);
+        tap(292, 24);
+        CHECK(game::scene() == Scene::Settings);
+        for (int i = 0; i < 8; ++i) tap(278, 161);  // 大きく。端で止まる
+        CHECK(w.volume == config::kVolumes[top]);
+        for (int i = top; i > 0; --i) {
+            CHECK(w.volume == config::kVolumes[i]);
+            tap(138, 161);
+        }
+        tap(138, 161);
+        CHECK(w.volume == 0);
+        step(100);
+        shot("26_settings_mute");
+        tap(278, 161);
+        tap(278, 161);
+        CHECK(w.volume == config::kVolumes[2] && w.level == 2);
+        w = sim::World{};  // 電源を入れ直す
+        w.level = 2;
+        game::begin(&canvas);
+        CHECK(w.volume == config::kVolumes[2]);
     });
     run("別の物語: 本編を終えるまでは選べない。文は、どれも画面に収まり、書体に字がある", [] {
         step(200);

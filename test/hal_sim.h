@@ -9,6 +9,8 @@ namespace sim {
 inline int firstLanguage = 0;   // 本体に保存してある言語。-1 はまだ選んでいない
 struct World {
     int language = firstLanguage;
+    int level = -1;             // 保存した音量の目盛り
+    int volume = -1;            // 全体の音量 0-255
     uint32_t now = 1000;
     bool touching = false;
     int x = 0, y = 0;

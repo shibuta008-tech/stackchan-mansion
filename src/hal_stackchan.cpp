@@ -346,7 +346,6 @@ bool begin() {
     auto cfg = M5.config();
     M5.begin(cfg);
     Serial.begin(115200);
-    M5.Speaker.setVolume(config::kVolume);
     g_rec = static_cast<int16_t*>(
         heap_caps_calloc(kRingChunks * kChunkLen, sizeof(int16_t), MALLOC_CAP_SPIRAM));
     g_tone = static_cast<int16_t*>(
@@ -770,6 +769,20 @@ void saveLanguage(int index) {
     bool ok = p.begin(kSaveSpace, false) && p.putUChar("lang", index) == 1;
     p.end();
     log("language %d ok=%d", index, ok);
+}
+void setVolume(uint8_t volume) { M5.Speaker.setVolume(volume); }
+void saveVolume(int level) {
+    Preferences p;
+    bool ok = p.begin(kSaveSpace, false) && p.putUChar("volume", level) == 1;
+    p.end();
+    log("volume %d ok=%d", level, ok);
+}
+int loadVolume() {
+    Preferences p;
+    if (!p.begin(kSaveSpace, true)) return -1;
+    int level = p.isKey("volume") ? p.getUChar("volume") : -1;
+    p.end();
+    return level;
 }
 void saveExtra(uint32_t bits) {
     Preferences p;

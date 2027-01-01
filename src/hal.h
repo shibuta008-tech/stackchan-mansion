@@ -119,6 +119,12 @@ bool load(void* data, size_t size);  // 同じ大きさで保存したものが�
 void saveLanguage(int index);
 int loadLanguage();  // まだ選んでいなければ -1
 
+// 全体の音量 0-255
+void setVolume(uint8_t volume);
+// 選んだ音量の目盛りの保存。進み具合を消しても残る
+void saveVolume(int level);
+int loadVolume();  // まだ変えていなければ -1
+
 // 別の物語の記録（src/game.cpp の extraBits）。本編の進み具合を消しても残る
 void saveExtra(uint32_t bits);
 uint32_t loadExtra();  // なければ 0

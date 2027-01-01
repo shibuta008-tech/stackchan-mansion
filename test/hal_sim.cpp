@@ -190,6 +190,9 @@ const uint8_t* picture(Picture p, size_t& size) {
     return d.data();
 }
 void saveLanguage(int index) { w.language = index; }
+void setVolume(uint8_t volume) { w.volume = volume; }
+void saveVolume(int level) { w.level = level; }
+int loadVolume() { return w.level; }
 void saveExtra(uint32_t bits) { w.extra = bits; }
 uint32_t loadExtra() { return w.extra; }
 int loadLanguage() { return w.language; }

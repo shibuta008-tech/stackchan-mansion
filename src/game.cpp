@@ -3384,16 +3384,43 @@ void tickLanguage() {
 }
 
 // ---- 設定。歯車で開く ----
+constexpr int kVolumeTop = int(std::size(config::kVolumes)) - 1;
+int volume;  // 音量の目盛り。0 は消音
+void setVolume(int level) {
+    volume = level;
+    hal::setVolume(config::kVolumes[level]);
+}
+
+void chooseVolume() {
+    constexpr Rect kDown = {116, 144, 44, 34}, kUp = {256, 144, 44, 34};
+    g->setFont(kFontUiS);
+    g->setTextColor(kText);
+    g->setTextDatum(textdatum_t::middle_left);
+    g->drawString(ui::kVolume, 24, kDown.y + kDown.h / 2);
+    g->setTextDatum(textdatum_t::top_left);
+    drawBack(kDown, "-");
+    drawBack(kUp, "+");
+    for (int i = 0; i < kVolumeTop; ++i) {  // 右ほど高い目盛り
+        int h = 8 + i * 5, x = 172 + i * 16;
+        if (i < volume) g->fillRect(x, 175 - h, 11, h, kGold);
+        else g->drawRect(x, 175 - h, 11, h, kGold);
+    }
+    int to = std::clamp(volume + int(pressed(kUp)) - int(pressed(kDown)), 0, kVolumeTop);
+    if (to == volume) return;
+    setVolume(to);
+    hal::tone(880, 150);  // 変えた大きさを聞かせる
+    hal::saveVolume(to);
+}
+
 void tickSettings() {
-    constexpr Rect kHints = {20, 182, 280, 44};
+    constexpr Rect kHints = {20, 192, 280, 38};
     const bool playing = settingsFrom != Scene::Title;  // ヒントは、書斎に入ってから使える
     g->fillScreen(kUiBg);
     g->setFont(kFontUi);
     g->setTextColor(kText);
     centered(ui::kSettings, 14);
-    g->setFont(kFontUiS);
-    centered(ui::kLanguage, 52);
-    chooseLanguage(76, 40, true);
+    chooseLanguage(50, 36, true);
+    chooseVolume();
     if (playing) drawButton(kHints, ui::kHint);
     drawBack();
     if (backTo(settingsFrom)) return;
@@ -3477,6 +3504,8 @@ void begin(LGFX_Sprite* canvas) {
     cur = Scene::Title;
     homeCheck = neckTurned = homing = false;
     extraBits = hal::loadExtra();
+    const int level = hal::loadVolume();
+    setVolume(level < 0 ? config::kVolumeDefault : std::min(level, kVolumeTop));
     const int chosen = hal::loadLanguage();
     lang = chosen >= 0 && chosen < kLangs ? Lang(chosen) : Lang::Ja;
     go(chosen < 0 ? Scene::Language : Scene::Title);
