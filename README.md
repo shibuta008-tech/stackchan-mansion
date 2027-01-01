@@ -2,13 +2,13 @@
 
 ![題名、言語の選択、館の門、書斎などの画面](docs/img/overview.jpg)
 
-**English**: *The Mansion's Will*, a story-driven escape game for M5Stack StackChan (SKU:K151), is fully playable in English. Choose the language on first boot, and print `props/props_en.pdf`. The lullaby is sung in Japanese, with English lyrics on the screen.
+**English**: *The Mansion's Will*, a story-driven escape game for M5Stack StackChan (SKU:K151), is fully playable in English. **[Install it from your browser](https://shibuta008-tech.github.io/stackchan-mansion/?lang=en)** (Chrome or Edge on a computer). Choose the language on first boot. Printable props: `props/props_en.pdf`. The lullaby is sung in Japanese, with English lyrics on the screen.
 
-**简体中文**：《洋馆的遗言》是在 M5Stack StackChan（SKU:K151）上游玩的解谜故事，全程支持简体中文。首次开机时选择语言，并打印 `props/props_zh.pdf`。童谣以日语演唱，屏幕上显示中文歌词。
+**简体中文**：《洋馆的遗言》是在 M5Stack StackChan（SKU:K151）上游玩的解谜故事，全程支持简体中文。**[用浏览器安装](https://shibuta008-tech.github.io/stackchan-mansion/?lang=zh)**（电脑上的 Chrome 或 Edge）。首次开机时选择语言。可打印的小道具：`props/props_zh.pdf`。童谣以日语演唱，屏幕上显示中文歌词。
 
-**繁體中文**：《洋館的遺言》是在 M5Stack StackChan（SKU:K151）上遊玩的解謎故事，全程支援繁體中文。首次開機時選擇語言，並列印 `props/props_tw.pdf`。童謠以日語演唱，螢幕上顯示中文歌詞。
+**繁體中文**：《洋館的遺言》是在 M5Stack StackChan（SKU:K151）上遊玩的解謎故事，全程支援繁體中文。**[用瀏覽器安裝](https://shibuta008-tech.github.io/stackchan-mansion/?lang=tw)**（電腦上的 Chrome 或 Edge）。首次開機時選擇語言。可列印的小道具：`props/props_tw.pdf`。童謠以日語演唱，螢幕上顯示中文歌詞。
 
-**한국어**: 《저택의 유언》은 M5Stack StackChan(SKU:K151)으로 즐기는 이야기형 수수께끼 게임이며, 처음부터 끝까지 한국어로 즐길 수 있습니다. 처음 전원을 켤 때 언어를 고르고, `props/props_ko.pdf`를 인쇄하세요. 동요는 일본어로 부르며, 화면에 한국어 가사가 나옵니다.
+**한국어**: 《저택의 유언》은 M5Stack StackChan(SKU:K151)으로 즐기는 이야기형 수수께끼 게임이며, 처음부터 끝까지 한국어로 즐길 수 있습니다. **[브라우저에서 설치하기](https://shibuta008-tech.github.io/stackchan-mansion/?lang=ko)**(컴퓨터의 Chrome 또는 Edge). 처음 전원을 켤 때 언어를 고르세요. 인쇄용 소품: `props/props_ko.pdf`. 동요는 일본어로 부르며, 화면에 한국어 가사가 나옵니다.
 
 M5Stack の [StackChan](https://docs.m5stack.com/en/StackChan)（SKU:K151）を使った、物語仕立ての謎解きです。
 探偵のあなたは、父を亡くした娘の依頼で洋館を訪れます。父が最期に握っていたのは、StackChanと一枚のメモでした。
@@ -23,24 +23,27 @@ M5Stack の [StackChan](https://docs.m5stack.com/en/StackChan)（SKU:K151）を�
 
 ## 必要なもの
 
-- StackChan（SKU:K151）と USB-C ケーブル
-- [PlatformIO](https://platformio.org/)
-- `props/props.pdf` の印刷（A4・6枚、拡大縮小なし）とはさみ。英語なら `props/props_en.pdf`、中国語なら `props/props_zh.pdf`（簡体字）か `props/props_tw.pdf`（繁体字）、韓国語なら `props/props_ko.pdf`
+- StackChan（SKU:K151）と、データも送れる USB-C ケーブル
+- StackChan に入れるときだけ、パソコンと Chrome か Edge（スマートフォンでは入れられません）
+- なくても遊べる小道具：`props/props.pdf` の印刷（A4・6枚、拡大縮小なし）とはさみ。英語なら `props/props_en.pdf`、中国語なら `props/props_zh.pdf`（簡体字）か `props/props_tw.pdf`（繁体字）、韓国語なら `props/props_ko.pdf`
 - 白い紙、赤いもの、青いもの。テレビなどの赤外線リモコンもあるとよい（赤と青がうまく写らないときに使う）
 
 家の Wi-Fi、アカウント、APIキー、追加の電子部品は不要です。
 
-## 書き込み
+## StackChan に入れる
 
-このページの「Code」→「Download ZIP」で一式をダウンロードして展開し、`platformio.ini` のあるフォルダで次を実行します。初回は、必要なライブラリのダウンロードに時間がかかります。
+開発ツールやコマンドは使いません。1分ほどで終わります。
 
-```bash
-pio run -t upload
-```
+1. StackChan とパソコンを、USB-C ケーブルでつなぐ
+2. パソコンの Chrome か Edge で、**[インストール用のページ](https://shibuta008-tech.github.io/stackchan-mansion/)** を開く
+3. 「StackChan に入れる」を押し、出てきた窓で「USB JTAG」などと書かれた行を選んで「接続」を押す
+4. 終わると StackChan が自動で始まるので、画面で言語を選ぶ
 
-書き込むと StackChan の標準ファームウェアは置き換わります。
-[M5Burner](https://docs.m5stack.com/en/StackChan) でいつでも元に戻せます。
-書き込みに失敗するときは、底面の RST ボタンを3秒押してダウンロードモードにしてください。
+新しい版にするときも、同じ手順です。続きの記録は残ります。うまくいかないときは、そのページの「困ったとき」を見てください。
+
+StackChan に初めから入っているソフト（標準ファームウェア）は、このゲームに置き換わります。[M5Burner](https://docs.m5stack.com/en/StackChan) でいつでも元に戻せます。
+
+改造して自分でビルドする場合は、[開発者向け](#開発者向け)を見てください。
 
 ## 準備
 
@@ -237,6 +240,26 @@ python3 tools/make_bgm.py
 ヒント1の「Wi-Fi」を開いている間だけ、StackChan 自身が Wi-Fi の電波を出します。1つ目の QRコードでスマートフォンをつなぎ、2つ目の QRコードで「接続完了」のページを開きます。インターネットや家の Wi-Fi にはつながりません。合い言葉は開くたびに変わり、「戻る」か「次へ」を押すと電波を止めます。スマートフォンに「インターネットに接続されていません」と出たら、そのまま接続を続けてください。それでもページが開かないときは、モバイルデータ通信を一時的に切ってください。
 
 ## 開発者向け
+
+### ビルドして書き込む
+
+[PlatformIO](https://platformio.org/) を入れ、`platformio.ini` のあるフォルダで次を実行します。初回は、必要なライブラリのダウンロードに時間がかかります。書き込みに失敗するときは、底面の RST ボタンを3秒押してダウンロードモードにしてください。
+
+```bash
+pio run -t upload
+```
+
+### インストール用のページ
+
+ページの元は `web/` にあります。ビルドしたあと、次を実行すると、配る一式が `site` フォルダにできます。これを `gh-pages` ブランチに置くと公開されます。
+
+```bash
+python3 tools/make_installer.py site
+```
+
+`test/install_test.mjs` で、ページと同じ処理を使って、つないだ StackChan に書き込む試験ができます。
+
+### テスト
 
 ゲーム（`src/game.cpp`）はハードウェア（`src/hal.h`）と分離してあり、PC でも動きます。
 `test/run.sh` が、カメラとマイクの有無4通りと早送りを自動で遊び、すべての仕掛けを解きます（SDL2 が必要）。同じテストを、日本語、英語、簡体字、繁体字、韓国語で1回ずつ通します。
