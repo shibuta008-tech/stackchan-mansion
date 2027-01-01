@@ -26,6 +26,10 @@ void cam_stop(void);    // 映像の取り込みを一時停止する
 // platformio.ini の board_build.embed_files で組み込んだ音源
 extern const uint8_t kSongStart[] asm("_binary_assets_warabe_mp3_start");
 extern const uint8_t kSongEnd[] asm("_binary_assets_warabe_mp3_end");
+extern const uint8_t kOpeningStart[] asm("_binary_assets_opening_bin_start");
+extern const uint8_t kOpeningEnd[] asm("_binary_assets_opening_bin_end");
+extern const uint8_t kChimeStart[] asm("_binary_assets_chime_wav_start");
+extern const uint8_t kChimeEnd[] asm("_binary_assets_chime_wav_end");
 #define PICTURE(name) \
     extern const uint8_t name##Start[] asm("_binary_assets_img_" #name "_jpg_start"); \
     extern const uint8_t name##End[] asm("_binary_assets_img_" #name "_jpg_end");
@@ -93,6 +97,38 @@ PICTURE(steam)
 PICTURE(steam_way)
 PICTURE(harbor)
 PICTURE(breakfast)
+PICTURE(office)
+PICTURE(form)
+PICTURE(window)
+PICTURE(town)
+PICTURE(counter)
+PICTURE(slip)
+PICTURE(home)
+PICTURE(ledger)
+PICTURE(valley)
+PICTURE(altar)
+PICTURE(homes)
+PICTURE(lattice)
+PICTURE(tags)
+PICTURE(assembly)
+PICTURE(border)
+PICTURE(valley_night)
+PICTURE(entry)
+PICTURE(corridor)
+PICTURE(lock)
+PICTURE(handle)
+PICTURE(mist)
+PICTURE(pale)
+PICTURE(tall)
+PICTURE(behind)
+PICTURE(room)
+PICTURE(beam)
+PICTURE(chair)
+PICTURE(wall)
+PICTURE(lying)
+PICTURE(hand)
+PICTURE(exit)
+PICTURE(left)
 }
 
 namespace {
@@ -113,6 +149,7 @@ constexpr uint32_t kToneRate = 16000;
 constexpr size_t kToneMax = kToneRate * 8 / 10;
 constexpr int kToneChannels = 4;  // 効果音は 0-3、歌は 4 番で鳴らす
 constexpr int kSongChannel = 4;
+constexpr int kChimeChannel = 5;
 
 bool g_cameraReady = false;
 bool g_cameraOn = false;
@@ -404,15 +441,15 @@ Touch touch() {
     return t;
 }
 
-uint8_t head() {
+void headLevels(int (&level)[3]) {
     uint8_t raw = 0;
-    if (!g_headOk || !M5.In_I2C.readRegister(kSi12t, 0x10, &raw, 1, kI2cFreq)) return 0;
-    uint8_t mask = 0;
-    // 2bit ずつ 3ch。ch0 が後ろ、ch2 が額側
-    if (raw & 0x30) mask |= 1;
-    if (raw & 0x0C) mask |= 2;
-    if (raw & 0x03) mask |= 4;
-    return mask;
+    if (!g_headOk || !M5.In_I2C.readRegister(kSi12t, 0x10, &raw, 1, kI2cFreq)) raw = 0;
+    for (int i = 0; i < 3; ++i) level[i] = raw >> (4 - 2 * i) & 3;  // 2bit ずつ 3ch。ch0 が後ろ、ch2 が額側
+}
+uint8_t head() {
+    int level[3];
+    headLevels(level);
+    return (level[0] ? 1 : 0) | (level[1] ? 2 : 0) | (level[2] ? 4 : 0);
 }
 
 bool ambientOk() { return g_ambientOk; }
@@ -502,6 +539,10 @@ uint32_t songPlay() {
 }
 
 void songStop() { M5.Speaker.stop(kSongChannel); }
+
+void chimePlay() {
+    if (!g_micOn) M5.Speaker.playWav(kChimeStart, kChimeEnd - kChimeStart, 1, kChimeChannel, true);
+}
 
 // 鳴っているもの、次に鳴るもの、書いている途中のものの3つを順に使う。番号は歌と共用（同時には鳴らさない）
 static int16_t* g_stream = nullptr;
@@ -738,6 +779,11 @@ void micEnd() {
     g_speakerAt = millis();
 }
 
+const uint8_t* openingVideo(size_t& size) {
+    size = kOpeningEnd - kOpeningStart;
+    return kOpeningStart;
+}
+
 const uint8_t* picture(Picture p, size_t& size) {
     // Picture と同じ順
 #define ONE(name) {name##Start, name##End}
@@ -750,6 +796,10 @@ const uint8_t* picture(Picture p, size_t& size) {
         ONE(city), ONE(city_sleep), ONE(hill), ONE(water), ONE(train), ONE(roads), ONE(boat),
         ONE(station), ONE(gate), ONE(signal), ONE(frogs), ONE(crossing), ONE(rail_map), ONE(trolley), ONE(station_clear),
         ONE(sea), ONE(pocha), ONE(pocha_open), ONE(shallow), ONE(bridge), ONE(steam), ONE(steam_way), ONE(harbor), ONE(breakfast),
+        ONE(office), ONE(form), ONE(window), ONE(town), ONE(counter), ONE(slip), ONE(home), ONE(ledger),
+        ONE(valley), ONE(altar), ONE(homes), ONE(lattice), ONE(tags), ONE(assembly), ONE(border), ONE(valley_night),
+        ONE(entry), ONE(corridor), ONE(lock), ONE(handle), ONE(mist), ONE(pale), ONE(tall), ONE(behind),
+        ONE(room), ONE(beam), ONE(chair), ONE(wall), ONE(lying), ONE(hand), ONE(exit), ONE(left),
     };
 #undef ONE
     auto& one = kAll[int(p)];
@@ -794,16 +844,17 @@ int loadVolume() {
     p.end();
     return level;
 }
-void saveExtra(uint32_t bits) {
+void saveExtra(uint64_t bits) {  // 下の半分は、物語が4つだったころと同じ場所に入れる
     Preferences p;
-    bool ok = p.begin(kSaveSpace, false) && p.putUInt("extra", bits) == 4;
+    bool ok = p.begin(kSaveSpace, false) && p.putUInt("extra", uint32_t(bits)) == 4 && p.putUInt("extra2", uint32_t(bits >> 32)) == 4;
     p.end();
-    log("extra %x ok=%d", unsigned(bits), ok);
+    log("extra %x %x ok=%d", unsigned(bits >> 32), unsigned(bits), ok);
 }
-uint32_t loadExtra() {
+uint64_t loadExtra() {
     Preferences p;
     if (!p.begin(kSaveSpace, true)) return 0;
-    uint32_t bits = p.isKey("extra") ? p.getUInt("extra") : 0;
+    uint64_t bits = p.isKey("extra") ? p.getUInt("extra") : 0;
+    if (p.isKey("extra2")) bits |= uint64_t(p.getUInt("extra2")) << 32;
     p.end();
     return bits;
 }

@@ -49,14 +49,18 @@ Touch touch() {
     t.y = w.y;
     return t;
 }
-uint8_t head() { return w.head; }
+uint8_t head() { return w.head | w.headWeak; }
+void headLevels(int (&level)[3]) {
+    for (int i = 0; i < 3; ++i) level[i] = w.head >> i & 1 ? 3 : w.headWeak >> i & 1;
+}
 bool ambientOk() { return true; }
 uint16_t ambient() { return w.lux; }
 Accel accel() {
     Accel a;
-    a.x = w.ax;
-    a.y = w.ay;
-    a.z = w.az;
+    auto shake = [] { return w.tremor * (rand() % 201 - 100) / 100.0f; };
+    a.x = w.ax + shake();
+    a.y = w.ay + shake();
+    a.z = w.az + shake();
     return a;
 }
 Gyro gyro() {
@@ -90,6 +94,11 @@ uint32_t songPlay() {
     return ms;
 }
 void songStop() { w.song = false; }
+void chimePlay() {
+    ++w.chimes;
+    w.chimeAt = w.now;
+    if (w.micOn) ++w.ruleViolations;
+}
 static int16_t streamed[kStreamLen];
 constexpr uint32_t kStreamMs = kStreamLen * 1000 / kStreamRate;
 int16_t* streamBuffer() { return w.micOn || (w.streamEnd > w.now && w.streamEnd - w.now > kStreamMs) ? nullptr : streamed; }
@@ -118,6 +127,9 @@ const uint8_t* cameraFrame() {
             if (y > 70 && y < 86 && abs(abs(dx) - 18) < 5) v = 30;
             if (w.rise >= 0 && abs(x - 170) < 44 && y > 240 - int(w.rise * 210) && y < 340 - int(w.rise * 210)) v = 225;
             if (w.waving && abs(x - hand) < 34 && abs(y - 90) < 44) v = 225;
+            if (w.body >= 0 && fabsf(x - 320 * (1 - w.body)) < 46 && y > 40) v = 215;  // 映像は左右が逆に写る
+            if (w.darkSide & 2 && x < 160) v = 8;
+            if (w.darkSide & 1 && x >= 160) v = 8;
             v = w.lensCovered || w.lux < 20 ? 2 : v + rand() % 6;
             int r = v, gr = v, b = v;
             if (w.show && v > 2 && y > 10 && y < 190 && abs(dx) < 90) {
@@ -170,7 +182,20 @@ bool micPoll(MicChunk& out) {
 void micEnd() {
     w.micOn = false;
 }
+const uint8_t* openingVideo(size_t& size) {
+    static std::vector<uint8_t> d;
+    if (d.empty()) {
+        if (FILE* f = fopen("assets/opening.bin", "rb")) {
+            d.resize(1000000);
+            d.resize(fread(d.data(), 1, d.size(), f));
+            fclose(f);
+        }
+    }
+    size = d.size();
+    return d.data();
+}
 const uint8_t* picture(Picture p, size_t& size) {
+    ++w.pictures;
     static const char* const kNames[] = {"study", "desk", "shelf", "tape", "note", "tarot", "safe",
                                          "glasses", "book", "book_open", "toy", "key", "drawer", "drawer_open", "paper",
                                          "mansion", "letter", "road", "intercom", "door", "saya", "saya_sad", "saya_plea", "stackchan",
@@ -178,7 +203,11 @@ const uint8_t* picture(Picture p, size_t& size) {
                                          "post", "post_inside", "post_dawn", "sky", "field", "whale", "whale_sleep", "iron_star",
                                          "city", "city_sleep", "hill", "water", "train", "roads", "boat",
                                          "station", "gate", "signal", "frogs", "crossing", "rail_map", "trolley", "station_clear",
-                                         "sea", "pocha", "pocha_open", "shallow", "bridge", "steam", "steam_way", "harbor", "breakfast"};
+                                         "sea", "pocha", "pocha_open", "shallow", "bridge", "steam", "steam_way", "harbor", "breakfast",
+                                         "office", "form", "window", "town", "counter", "slip", "home", "ledger",
+                                         "valley", "altar", "homes", "lattice", "tags", "assembly", "border", "valley_night",
+                                         "entry", "corridor", "lock", "handle", "mist", "pale", "tall", "behind",
+                                         "room", "beam", "chair", "wall", "lying", "hand", "exit", "left"};
     static std::vector<uint8_t> all[sizeof(kNames) / sizeof(*kNames)];
     auto& d = all[int(p)];
     if (d.empty()) {
@@ -195,8 +224,8 @@ void saveLanguage(int index) { w.language = index; }
 void setVolume(uint8_t volume) { w.volume = volume; }
 void saveVolume(int level) { w.level = level; }
 int loadVolume() { return w.level; }
-void saveExtra(uint32_t bits) { w.extra = bits; }
-uint32_t loadExtra() { return w.extra; }
+void saveExtra(uint64_t bits) { w.extra = bits; }
+uint64_t loadExtra() { return w.extra; }
 int loadLanguage() { return w.language; }
 void save(const void* data, size_t size) {
     auto* p = static_cast<const uint8_t*>(data);

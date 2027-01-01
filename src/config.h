@@ -21,9 +21,9 @@ constexpr uint32_t kDarkHoldMs = 800;      // 暗さが続く必要のある時�
 constexpr int kBattleHits = 3;               // 偽の紗世との戦い。「こうげき」を何回選ぶと倒せるか
 
 // ---- 解答動画（ヒント3）---------------------------------------------------
-// 動画を公開したら、URL を書き替えて kAnswerReady を true にする。QRコードは自動で作られる
-constexpr const char* kAnswerUrl = "https://www.youtube.com/";
-constexpr bool kAnswerReady = false;
+// 動画を替えるときは URL を書き替える。QRコードは自動で作られる。kAnswerReady を false にすると「準備中」と出る
+constexpr const char* kAnswerUrl = "https://youtu.be/ikwDjkgHDbs";
+constexpr bool kAnswerReady = true;
 
 // ---- カメラとマイクの判定（実機で要調整。値はシリアルに出力される）---------------
 constexpr int kVoiceMinRms = 120;       // 声とみなす最低音量（静かな部屋の実測は最大74）
@@ -103,7 +103,7 @@ constexpr int kVolumeDefault = 4;            // 初めの目盛り
 constexpr float kToneLevel = 0.5f;           // 効果音の大きさ 0-1（歌には影響しない）
 constexpr float kBgmLevel = 0.68f;           // 戦いの曲の大きさ 0-1。0 で鳴らさない
 
-// ---- 別の物語（AI が書いた4つの物語）--------------------------------------
+// ---- 別の物語（AI が書いた8つの物語）--------------------------------------
 constexpr bool kExtrasOpen = false;          // true にすると、本編を終えていなくても選べる
 constexpr int kBreathMinRms = 250;           // 息や小さな音とみなす最低音量
 constexpr float kBreathOverNoise = 3.0f;     // 周囲の雑音の何倍で、そうみなすか
@@ -134,5 +134,27 @@ constexpr float kKnockNear = 0.35f;          // 触れないノック。これ�
 constexpr uint32_t kKnockLongMs = 1500;      // これより長く近づけたままなら、数えない
 constexpr uint32_t kKnockWaitMs = 3000;      // 2回の後に待つ時間
 constexpr uint32_t kReplyButtonMs = 15000;   // 返事の声がないとき、「うなずく」ボタンを出すまで
+// 影のある4つの物語の仕掛け（src/dark_play.h）
+constexpr bool kCameraMirror = true;         // カメラの映像は、遊ぶ人から見て左右が逆に写るので、裏返して調べる
+constexpr float kLevelDeg = 5;               // 消灯係。手の上で、これだけ傾いていなければ水平とみなす（度）
+constexpr float kLiftG = 0.05f;              // これだけ揺れたら、机から持ち上げたとみなす
+constexpr float kDeskG = 0.006f;             // これより揺れないままなら、机に置いてあるとみなす
+constexpr float kLensDark = 0.35f;           // カメラの映像の明るさが、ふさぐ前の何割以下になったら、ふさいだとみなすか
+constexpr int kObjectRms = 150;              // 異議ありの声とみなす最低音量
+constexpr float kRoomDark = 0.25f;           // 部屋の明るさが、初めの何割以下になったら、灯りを消したとみなすか
+constexpr float kSideDark = 0.5f;            // 十二戸。映像の右半分と左半分の明るさの比が、ふだんの何割以下になったら、隠したとみなすか
+constexpr float kEavesDeg = 22, kEavesMaxDeg = 65;  // 見上げたとみなす、後ろへの傾き（度）
+constexpr int kChorusRms = 100;              // 最初の小さな音とみなす最低音量
+constexpr int kChorusLoud = 900;             // 最初からこれより大きい音は、数えない
+constexpr float kChorusStep = 1.5f;          // 前の段階の何倍の音で、次の段階に進むか
+constexpr float kShineTimes = 2.0f;          // ノックのあとで。暗いときの何倍で、照らしたとみなすか
+constexpr int kShineAdd = 60;                // かつ、これ以上明るくなること
+constexpr float kFreezeG = 0.03f;            // これより揺れたら、動いたとみなす
+constexpr float kDodgeCells = 4;             // 映像（横16マス）の中で、動きの中心が横へ何マス移ったら、よけたとみなすか
+constexpr float kCarryTimes = 1.7f;          // 音量だけ。始めた所の何倍で、明るい場所とみなすか
+constexpr int kFadeRms = 150;                // 声が続いているとみなす最低音量
+constexpr float kFadeTo = 0.6f;              // 初めの何割まで小さくなったら、遠ざかったとみなすか
+constexpr float kBreathDeg = 5;              // 息の揺れ。これだけ傾いて戻ったら、ひと揺れ（度）
+constexpr uint32_t kApartMs = 3500;          // 手を離すのに、少なくともかける時間
 
 }  // namespace config

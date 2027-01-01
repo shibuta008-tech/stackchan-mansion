@@ -1,4 +1,4 @@
-// 「洋館の遺言」を最後まで進めると遊べる、AI が書いた4つの物語の文。
+// 「洋館の遺言」を最後まで進めると遊べる、AI が書いた8つの物語の文。初めの4つはここ、後の4つは src/extra_dark.h。
 // {日本語, 英語, 簡体字, 繁体字（台湾）, 韓国語} の順。長さの決まりは story.h と同じ。
 // Claude 版の元の案は docs/extra/post_office_by_claude.md、ChatGPT 版は docs/extra/midnight_by_chatgpt.md、
 // Gemini 版は docs/extra/rain_station_by_gemini.md、Muse 版は docs/extra/table_sea_by_muse.md。
@@ -12,7 +12,11 @@ namespace extra {
 // 仕掛けの種類。動きは src/extra_play.h
 enum class Play { Kite, Glow, Whale, Star, Warm, Reply, Eclipse, Rain, Train, Road, Boat,
                   Gate, Signal, Frogs, Crossing, Line,
-                  Sail, Tide, Bow, Hush, Knock };
+                  Sail, Tide, Bow, Hush, Knock,
+                  Level, Erase, Lens, Object, Out,       // 消灯係
+                  Seat, Hide, Eaves, Chorus, Parting,    // 十二戸
+                  Shine, Latch, Push, Freeze, Dodge,     // ノックのあとで
+                  Carry, Fade, Breath, Apart, Absent };  // 音量だけ、覚えている
 
 struct Trial {
     Tr name;             // 棚に並ぶ宛名（Claude 版だけ）
@@ -46,14 +50,14 @@ namespace post {
 
 constexpr Page kOpening[] = {
     {NARR, {"銀河のはずれに、\n小さな郵便局がある。\n窓の外は、いつも夜だ。", "At the edge of the galaxy\nstands a tiny post office.\nIt is always night outside.", "在银河的尽头，\n有一间小小的邮局。\n窗外永远是黑夜。", "在銀河的盡頭，\n有一間小小的郵局。\n窗外永遠是黑夜。", "은하의 끝자락에\n작은 우체국이 있다.\n창밖은 언제나 밤이다."}, Pic::Post},
-    {NARR, {"あなたは今夜だけの局員。\n机には、前の局長の\n書き置きがあった。", "You are the clerk, for tonight only. On the desk lies a note from the old postmaster.", "你是只值今晚的局员。\n桌上放着\n前任局长的留言。", "你是只值今晚的局員。\n桌上放著\n前任局長的留言。", "당신은 오늘 밤만의 직원.\n책상에는 전 국장의\n메모가 있었다."}, Pic::PostInside},
+    {NARR, {"あなたは今夜だけの局員。\n机には、前の局長の\n書き置きがあった。", "You are the clerk, for tonight only. On the desk lies a note from the old postmaster.", "你是只在今晚值班的局员。\n桌上放着\n前任局长的留言。", "你是只在今晚值班的局員。\n桌上放著\n前任局長的留言。", "당신은 오늘 밤만의 직원.\n책상에는 전 국장의\n메모가 있었다."}, Pic::PostInside},
     {{"局長", "Postmaster", "局长", "局長", "국장"}, {"届かない手紙が五通ある。\n夜明けまでに、頼む。\n宛名は五号が読む。", "Five letters lie undelivered.\nSee to them by dawn.\nNumber Five reads the names.", "有五封信送不出去。\n天亮之前，拜托了。\n收信人由五号来念。", "有五封信送不出去。\n天亮之前，拜託了。\n收信人由五號來念。", "못 전한 편지가 다섯 통.\n동트기 전까지 부탁하네.\n이름은 5호가 읽는다."}, Pic::PostInside},
-    {GOGO, {"五号です。\n仕分けの係です。\n手は、ありません。", "I am Number Five.\nI sort the mail.\nI have no hands.", "我是五号。\n负责分拣。\n我没有手。", "我是五號。\n負責分揀。\n我沒有手。", "5호입니다.\n분류 담당입니다.\n손은 없습니다."}, Pic::PostInside},
+    {GOGO, {"五号です。\n仕分けの係です。\n手は、ありません。", "I am Number Five.\nI sort the mail.\nI have no hands.", "我是五号。\n负责分拣。\n我没有手。", "我是五號。\n負責分信。\n我沒有手。", "5호입니다.\n분류 담당입니다.\n손은 없습니다."}, Pic::PostInside},
     {GOGO, {"なので今夜は、\nあなたの手を\n貸してください。", "So for tonight,\nplease lend me\nyours.", "所以今晚，\n请把您的手\n借给我。", "所以今晚，\n請把您的手\n借給我。", "그러니 오늘 밤은\n당신의 손을\n빌려주세요."}, Pic::PostInside},
 };
 
 constexpr Page kKite[] = {
-    {GOGO, {"宛名を読みます。\n「かたちのない ひとへ」\n……だれでしょう。", "The name says: To the one with no shape. I wonder who that is.", "我来念收信人。\n“致没有形状的人”\n……会是谁呢。", "我來念收信人。\n「致沒有形狀的人」\n……會是誰呢。", "이름을 읽겠습니다.\n「모양이 없는 분께」\n......누구일까요."}, Pic::PostInside},
+    {GOGO, {"宛名を読みます。\n「かたちのない ひとへ」\n……だれでしょう。", "The name says: To the one with no shape. I wonder who that is.", "我来念收信人。\n“致没有形状的人”\n……会是谁呢。", "我來念收信人。\n「致沒有形狀的人」\n……會是誰呢。", "이름을 읽겠습니다.\n「모양이 없는 분께」\n……누구일까요."}, Pic::PostInside},
     {LETTER, {"落ちた凧より。\n怒っていません。", "From a fallen kite.\nI am not angry.", "落下的风筝敬上。\n我没有生气。", "落下的風箏敬上。\n我沒有生氣。", "떨어진 연으로부터.\n화나지 않았어요."}, Pic::Sky},
     {LETTER, {"風がやんでから、\nずっと地面にいます。\nまた、背中を押して。", "Since the wind stopped, I have been on the ground. Please push my back once more.", "自从风停了以后，\n我一直待在地上。\n请再推推我的背。", "自從風停了以後，\n我一直待在地上。\n請再推推我的背。", "바람이 그친 뒤로 계속\n땅에 있어요. 다시 한번\n등을 밀어 주세요."}, Pic::Sky},
 };
@@ -74,12 +78,12 @@ constexpr Page kWhale[] = {
     {LETTER, {"ひと息に、ひとゆれ。\n右の岸から、\n左の岸まで。", "One sway for each breath,\nfrom the right shore\nto the left.", "一次呼吸，一次摇晃。\n从右岸\n到左岸。", "一次呼吸，一次搖晃。\n從右岸\n到左岸。", "숨 한 번에 한 번 흔들.\n오른쪽 기슭에서\n왼쪽 기슭까지."}, Pic::Whale},
 };
 constexpr Page kWhaleDone[] = {
-    {NARR, {"くじらの寝息で、\n星がひとつずつ、\nゆれている。", "With each breath of the sleeping whale, the stars sway one by one.", "随着鲸鱼的鼾声，\n星星一颗一颗地\n摇晃着。", "隨著鯨魚的鼾聲，\n星星一顆一顆地\n搖晃著。", "고래의 숨소리에\n별들이 하나씩\n흔들리고 있다."}, Pic::WhaleSleep},
+    {NARR, {"くじらの寝息で、\n星がひとつずつ、\nゆれている。", "With each breath of the sleeping whale, the stars sway one by one.", "随着鲸鱼睡梦中的呼吸，\n星星一颗一颗地\n摇晃着。", "隨著鯨魚睡夢中的呼吸，\n星星一顆一顆地\n搖晃著。", "고래의 숨소리에\n별들이 하나씩\n흔들리고 있다."}, Pic::WhaleSleep},
 };
 
 constexpr Page kStar[] = {
-    {GOGO, {"宛名を読みます。\n「北の 鉄の星へ」\n羅針盤を出します。", "The name says: To the iron star of the north. I will bring out the compass.", "我来念收信人。\n“致北方的铁之星”\n我拿出罗盘。", "我來念收信人。\n「致北方的鐵之星」\n我拿出羅盤。", "이름을 읽겠습니다.\n「북쪽의 철의 별에게」\n나침반을 꺼내겠습니다."}, Pic::PostInside},
-    {LETTER, {"磁石の針は、\nいつもわたしのほうを\n向いています。", "The needle of a compass\nis always turned\ntoward me.", "磁石的指针\n总是朝着\n我的方向。", "磁石的指針\n總是朝著\n我的方向。", "자석의 바늘은\n언제나 제 쪽을\n향하고 있어요."}, Pic::IronStar},
+    {GOGO, {"宛名を読みます。\n「北の 鉄の星へ」\n羅針盤を出します。", "The name says: To the iron star of the north. I will bring out the compass.", "我来念收信人。\n“致北方的铁之星”\n我拿出罗盘。", "我來念收信人。\n「致北方的鐵之星」\n我拿出羅盤。", "이름을 읽겠습니다.\n「북쪽 철의 별에게」\n나침반을 꺼내겠습니다."}, Pic::PostInside},
+    {LETTER, {"磁石の針は、\nいつもわたしのほうを\n向いています。", "The needle of a compass\nis always turned\ntoward me.", "磁针\n总是朝着\n我的方向。", "磁針\n總是朝著\n我的方向。", "나침반 바늘은\n언제나 제 쪽을\n향하고 있어요."}, Pic::IronStar},
     {LETTER, {"わたしは無口です。\n引きあうものにだけ、\n返事をします。", "I am a star of few words.\nI answer only to those\nthat are drawn to me.", "我不爱说话。\n只有互相吸引的东西，\n我才会回应。", "我不愛說話。\n只有互相吸引的東西，\n我才會回應。", "저는 말이 없습니다.\n서로 끌리는 것에게만\n대답을 합니다."}, Pic::IronStar},
 };
 constexpr Page kStarDone[] = {
@@ -87,13 +91,13 @@ constexpr Page kStarDone[] = {
 };
 
 constexpr Page kWarm[] = {
-    {GOGO, {"四通、届きました。\n……あと一通。\n宛名が、ありません。", "Four letters delivered.\n...One more is left.\nIt has no name on it.", "四封信送到了。\n……还剩一封。\n没有写收信人。", "四封信送到了。\n……還剩一封。\n沒有寫收信人。", "네 통, 전했습니다.\n......이제 한 통.\n받는 이가 없습니다."}, Pic::PostInside},
+    {GOGO, {"四通、届きました。\n……あと一通。\n宛名が、ありません。", "Four letters delivered.\n...One more is left.\nIt has no name on it.", "四封信送到了。\n……还剩一封。\n没有写收信人。", "四封信送到了。\n……還剩一封。\n沒有寫收信人。", "네 통, 전했습니다.\n……이제 한 통.\n받는 이가 안 적혔습니다."}, Pic::PostInside},
     {GOGO, {"紙が、冷たい。\n字はまだ、\n眠っている。", "The paper is cold.\nThe words are\nstill asleep.", "纸是凉的。\n字还\n睡着。", "紙是涼的。\n字還\n睡著。", "종이가 차갑습니다.\n글자는 아직\n자고 있습니다."}, Pic::PostInside},
 };
 constexpr Page kWarmDone[] = {
     {LETTER, {"千年、運びました。\nでも、いちども\nもらったことがない。", "I have carried them for a thousand years. But never once have I received one.", "我送了一千年的信，\n却一次也\n没有收到过。", "我送了一千年的信，\n卻一次也\n沒有收到過。", "천 년을 날랐습니다.\n하지만 한 번도\n받아 본 적이 없습니다."}, Pic::PostInside},
-    {GOGO, {"……すみません。\n差出人は、\nぼくです。", "...I am sorry.\nThe sender\nis me.", "……对不起。\n寄信的人，\n是我。", "……對不起。\n寄信的人，\n是我。", "......죄송합니다.\n보낸 이는\n저입니다."}, Pic::PostInside},
-    {GOGO, {"ひとことだけ、\n返事をください。\n声で、いいです。", "Please, send me a reply.\nJust one word.\nYour voice will do.", "请给我\n一句回信吧。\n用声音就好。", "請給我\n一句回信吧。\n用聲音就好。", "한마디만\n답장을 주세요.\n목소리면 됩니다."}, Pic::PostInside},
+    {GOGO, {"……すみません。\n差出人は、\nぼくです。", "...I am sorry.\nThe sender\nis me.", "……对不起。\n寄信的人，\n是我。", "……對不起。\n寄信的人，\n是我。", "……죄송합니다.\n보낸 이는\n저입니다."}, Pic::PostInside},
+    {GOGO, {"ひとことだけ、\n返事をください。\n声で、いいです。", "Please, send me a reply.\nJust one word.\nYour voice will do.", "请回我\n一句话吧。\n说出声来就好。", "請回我\n一句話吧。\n說出聲來就好。", "한마디만\n답장을 주세요.\n목소리면 됩니다."}, Pic::PostInside},
 };
 // 白い紙に浮かぶ字
 constexpr Tr kHidden[] = {
@@ -107,7 +111,7 @@ constexpr Page kWonder[] = {
 };
 
 constexpr Page kEnding[] = {
-    {GOGO, {"……受け取りました。\nなんて書いてあるかは、\nひみつにします。", "...I have received it.\nWhat it says\nwill be my secret.", "……我收到了。\n里面写了什么，\n就让我保密吧。", "……我收到了。\n裡面寫了什麼，\n就讓我保密吧。", "......잘 받았습니다.\n뭐라고 쓰여 있는지는\n비밀로 하겠습니다."}, Pic::PostInside},
+    {GOGO, {"……受け取りました。\nなんて書いてあるかは、\nひみつにします。", "...I have received it.\nWhat it says\nwill be my secret.", "……我收到了。\n里面写了什么，\n就让我保密吧。", "……我收到了。\n裡面寫了什麼，\n就讓我保密吧。", "……잘 받았습니다.\n뭐라고 쓰여 있는지는\n비밀로 하겠습니다."}, Pic::PostInside},
     {NARR, {"五号の胸に、\n消印がひとつ、\nぽんと押された。", "With a soft thump, a single postmark was stamped on Number Five's chest.", "五号的胸口，\n“啪”地盖上了\n一枚邮戳。", "五號的胸口，\n「啪」地蓋上了\n一枚郵戳。", "5호의 가슴에\n소인이 하나\n콩 하고 찍혔다."}, Pic::PostInside},
     {NARR, {"窓の外が、\nはじめて青くなる。\n夜勤は、おしまい。", "For the first time, the sky outside turns blue. The night shift is over.", "窗外\n第一次泛起了蓝色。\n夜班结束了。", "窗外\n第一次泛起了藍色。\n夜班結束了。", "창밖이 처음으로\n푸르게 물든다.\n야간 근무는 끝."}, Pic::PostDawn},
 };
@@ -124,7 +128,7 @@ constexpr Trial kTrials[] = {
      {{"凧の背中を押すのは、\nいつも同じひとです。\n目には見えません。", "The one who pushes a kite is always the same. You cannot see it.", "推着风筝后背的，\n总是同一个人。\n眼睛看不见它。", "推著風箏後背的，\n總是同一個人。\n眼睛看不見它。", "연의 등을 미는 건\n언제나 같은 분입니다.\n눈에는 보이지 않아요."},
       {"ぼくの耳に、風を\nください。長く、\nゆっくり、です。", "Please give my ears some wind. Long and slow, from your mouth.", "请给我的耳朵\n一点风。\n要长长地、慢慢地。", "請給我的耳朵\n一點風。\n要長長地、慢慢地。", "제 귀에 바람을 주세요.\n길게, 천천히\n불어 주세요."}},
      kKiteDone, 1},
-    {{"さわると消える ひとへ", "The one who vanishes", "致一碰就消失的人", "致一碰就消失的人", "만지면 사라지는 분께"}, kGlow, 2, Play::Glow,
+    {{"さわると消える ひとへ", "One who fades at a touch", "致一碰就消失的人", "致一碰就消失的人", "만지면 사라지는 분께"}, kGlow, 2, Play::Glow,
      {{"いきなり手を出すと、\nにげてしまいます。", "If you reach out suddenly, it will run away.", "突然伸手的话，\n它会逃走的。", "突然伸手的話，\n它會逃走的。", "갑자기 손을 내밀면\n달아나 버립니다."},
       {"ぼくの顔の下に、手を\nゆっくり近づけて、\nそのまま待つのです。", "Bring your hand slowly to just below my face, and wait there.", "把手慢慢靠近\n我的脸的下方，\n然后就那样等着。", "把手慢慢靠近\n我的臉的下方，\n然後就那樣等著。", "제 얼굴 아래로 손을\n천천히 가져와서\n그대로 기다려 주세요."}},
      kGlowDone, 1},
@@ -132,9 +136,9 @@ constexpr Trial kTrials[] = {
      {{"赤ちゃんを寝かせる\nときと、同じです。", "It is the same as putting a baby to sleep.", "和哄婴儿睡觉\n是一样的。", "和哄嬰兒睡覺\n是一樣的。", "아기를 재울 때와\n똑같습니다."},
       {"ぼくを足ごと抱えて、\n右へ、左へ。ゆっくり\nかたむけてください。", "Hold me, feet and all, and tilt me slowly, right and then left.", "请连底座抱起我，\n向右，再向左，\n慢慢地倾斜。", "請連底座抱起我，\n向右，再向左，\n慢慢地傾斜。", "저를 받침대째 안고\n오른쪽, 왼쪽으로 천천히\n기울여 주세요."}},
      kWhaleDone, 1},
-    {{"北の 鉄の星へ", "The iron star", "致北方的铁之星", "致北方的鐵之星", "북쪽의 철의 별에게"}, kStar, 3, Play::Star,
+    {{"北の 鉄の星へ", "The iron star of the north", "致北方的铁之星", "致北方的鐵之星", "북쪽 철의 별에게"}, kStar, 3, Play::Star,
      {{"針の先が、わたしたちの\n正面に来れば、\n目が合います。", "When the needle points straight ahead of us, our eyes will meet.", "当针尖指向\n我们的正前方，\n就能四目相对。", "當針尖指向\n我們的正前方，\n就能四目相對。", "바늘 끝이 우리 정면에\n오면 눈이 마주칩니다."},
-      {"ぼくを足ごと持って、\n向きを変えてください。\n磁石を寄せても届きます。", "Lift me, feet and all, and turn me around. Bringing a magnet close works too.", "请连底座抱起我，\n转动方向。\n把磁铁靠近我也行。", "請連底座抱起我，\n轉動方向。\n把磁鐵靠近我也行。", "저를 받침대째 들고\n방향을 바꿔 주세요.\n자석을 대도 됩니다."}},
+      {"ぼくを足ごと持って、\n向きを変えてください。\n磁石を寄せても届きます。", "Lift me, feet and all, and face me another way. Bringing a magnet close works too.", "请连底座抱起我，\n转动方向。\n把磁铁靠近我也行。", "請連底座抱起我，\n轉動方向。\n把磁鐵靠近我也行。", "저를 받침대째 들고\n방향을 바꿔 주세요.\n자석을 가까이해도 돼요."}},
      kStarDone, 1},
     {{"", "", "", "", ""}, kWarm, 2, Play::Warm,
      {{"寒いときは、\nどうしてもらうと\nうれしいですか。", "When you are cold,\nwhat do you wish\nsomeone would do?", "觉得冷的时候，\n别人怎样做\n会让您高兴呢？", "覺得冷的時候，\n別人怎樣做\n會讓您高興呢？", "추울 때는\n어떻게 해 주면\n기쁜가요?"},
@@ -189,13 +193,13 @@ constexpr Page kRoadDone[] = {
 };
 constexpr Page kBoat[] = {
     {YOHA, {"明日を乗せた舟だ。\n最後の水路まで\nやって来たみたい。", "It's the boat carrying tomorrow. It has come as far as the last canal.", "是载着明天的小船。\n好像已经来到\n最后一条水路了。", "是載著明天的小船。\n好像已經來到\n最後一條水路了。", "내일을 실은 배야.\n마지막 물길까지\n온 모양이야."}, Pic::Boat},
-    {YOHA, {"遠い岸へは届かない。\n近すぎる岸は浅い。\n風の通る水路を。", "A far shore is out of reach. A near shore is too shallow. Leave a way for the wind.", "太远的岸到不了。\n太近的岸水太浅。\n要一条通风的水路。", "太遠的岸到不了。\n太近的岸水太淺。\n要一條通風的水路。", "먼 기슭엔 닿지 못해.\n너무 가까우면 얕아.\n바람이 지날 물길을."}, Pic::Boat},
+    {YOHA, {"遠い岸へは届かない。\n近すぎる岸は浅い。\n風の通る水路を。", "A far shore is out of reach. A near shore is too shallow. Leave a way for the wind.", "太远的岸到不了。\n太近的岸水太浅。\n要一条能让风通过的水路。", "太遠的岸到不了。\n太近的岸水太淺。\n要一條能讓風通過的水路。", "먼 기슭엔 닿지 못해.\n너무 가까우면 얕아.\n바람이 지날 물길을."}, Pic::Boat},
 };
 constexpr Page kBoatDone[] = {
     {YOHA, {"触れなくても\n届くものがあるんだ。\n明日が着いたよ。", "Some things arrive without a touch.\nTomorrow is here.", "有些东西，\n不用碰也能送到。\n明天到了。", "有些東西，\n不用碰也能送到。\n明天到了。", "만지지 않아도\n닿는 것이 있어.\n내일이 도착했어."}, Pic::Boat},
 };
 constexpr Page kEnding[] = {
-    {CLOCK, {"五つの証明を確認。\n暗さ、静けさ、空席、\n夜道、手のすき間。", "Five proofs confirmed: darkness, silence, a seat, a night road, a gap for a hand.", "确认五个证明。\n黑暗、安静、空座位、\n夜路、手的空隙。", "確認五個證明。\n黑暗、安靜、空座位、\n夜路、手的空隙。", "다섯 증명을 확인.\n어둠, 고요, 빈자리,\n밤길, 손의 틈."}, Pic::City},
+    {CLOCK, {"五つの証明を確認。\n暗さ、静けさ、空席、\n夜道、手のすき間。", "Five proofs confirmed: dark, silence, an empty seat, a night road, a gap for a hand.", "确认五个证明。\n黑暗、安静、空座位、\n夜路、手的空隙。", "確認五個證明。\n黑暗、安靜、空座位、\n夜路、手的空隙。", "다섯 증명을 확인.\n어둠, 고요, 빈자리,\n밤길, 손의 틈."}, Pic::City},
     {CLOCK, {"訂正します。\n空白は故障では\nありませんでした。", "I stand corrected.\nBlank space was not\na fault.", "特此更正。\n空白\n并不是故障。", "特此更正。\n空白\n並不是故障。", "정정합니다.\n공백은 고장이\n아니었습니다."}, Pic::City},
     {YOHA, {"わあ、０時だ。\n明日の予定表が\n真っ白になったよ。", "Wow, it's midnight.\nTomorrow's schedule\nis completely blank.", "哇，零点了。\n明天的日程表\n变成一片空白了。", "哇，零點了。\n明天的行程表\n變成一片空白了。", "와, 0시다.\n내일의 일정표가\n새하얘졌어."}, Pic::CitySleep},
     {YOHA, {"明日は何をしよう。\nうーん、まあいいか。\n明日になってから。", "What shall we do tomorrow? Hmm, never mind.\nLet's see tomorrow.", "明天做什么好呢。\n嗯，算了。\n等到了明天再说。", "明天做什麼好呢。\n嗯，算了。\n等到了明天再說。", "내일은 뭘 할까.\n음, 뭐 어때.\n내일이 되면 생각하자."}, Pic::CitySleep},
@@ -218,11 +222,11 @@ constexpr Trial kTrials[] = {
      kTrainDone, 1},
     {NARR, kRoad, 2, Play::Road,
      {{"朝から夕方へ行く\nもう一つの道には\n昼がないよ。", "There is another road from morning to evening. It has no noon.", "从早晨去傍晚的\n另一条路上，\n没有中午哦。", "從早晨去傍晚的\n另一條路上，\n沒有中午哦。", "아침에서 저녁으로 가는\n또 하나의 길에는\n낮이 없어."},
-      {"首だけの旅じゃない。\n町に立つぼくごと\n向きを変えるんだ。", "It's not a trip for my neck alone. Turn all of me, right where I stand.", "不是只有脖子的旅行。\n要把站在城里的我\n整个转个方向。", "不是只有脖子的旅行。\n要把站在城裡的我\n整個轉個方向。", "목만의 여행이 아니야.\n도시에 선 나를 통째로\n돌리는 거야."}},
+      {"首だけの旅じゃない。\n町に立つぼくごと\n向きを変えるんだ。", "It's not a trip for my neck alone. Turn all of me, right where I stand.", "这趟旅行，不能只转头。\n要把站在城里的我\n整个转个方向。", "這趟旅行，不能只轉頭。\n要把站在城裡的我\n整個轉個方向。", "목만의 여행이 아니야.\n도시에 선 나를 통째로\n돌리는 거야."}},
      kRoadDone, 1},
     {NARR, kBoat, 2, Play::Boat,
      {{"水路がなくなると\n舟は通れないし\n広すぎても困るよ。", "If the canal closes, the boat can't pass. Too wide is a problem, too.", "水路没有了，\n船就过不去。\n太宽了也不行。", "水路沒有了，\n船就過不去。\n太寬了也不行。", "물길이 사라지면\n배는 지나갈 수 없고\n너무 넓어도 곤란해."},
-      {"ぼくのすぐ前に\n気配があるくらい。\n風の通るすき間だ。", "Just close enough for me to sense you. Leave a gap for the wind.", "就在我面前，\n能感到气息的程度。\n留条通风的缝隙。", "就在我面前，\n能感到氣息的程度。\n留條通風的縫隙。", "내 바로 앞에\n기척이 느껴질 만큼.\n바람이 지날 틈이야."}},
+      {"ぼくのすぐ前に\n気配があるくらい。\n風の通るすき間だ。", "Just close enough for me to sense you. Leave a gap for the wind.", "就在我面前，\n能感到气息的程度。\n留条能让风穿过的缝隙。", "就在我面前，\n能感到氣息的程度。\n留條能讓風穿過的縫隙。", "내 바로 앞에\n기척이 느껴질 만큼.\n바람이 지날 틈이야."}},
      kBoatDone, 1},
 };
 #undef CLOCK
@@ -236,42 +240,42 @@ namespace station {
 
 constexpr Page kOpening[] = {
     {KATAN, {"おや、いらっしゃいませ！\nずいぶん急いでいたのですね。\nここは「あまやどり駅」です。", "Oh, welcome, welcome!\nYou were in quite a hurry.\nThis is Rainrest Station.", "哎呀，欢迎光临！\n您跑得好急呀。\n这里是“避雨站”。", "哎呀，歡迎光臨！\n您跑得好急呀。\n這裡是「避雨站」。", "어서 오세요! 무척 서두르셨네요. 여기는 「비긋기역」입니다."}, Pic::Station},
-    {KATAN, {"ぼくは、見習い駅員のカタン。\n……あれ、いま足もとに\nなにか落としませんでしたか？", "I'm Kattan, a trainee here.\n...Hm? Didn't something just fall at your feet?", "我是见习站员卡坦。\n……咦，刚才您脚边\n是不是掉了什么？", "我是見習站員卡坦。\n……咦，剛才您腳邊\n是不是掉了什麼？", "저는 견습 역무원 카탄.\n......어라, 방금 발밑에\n뭔가 떨어뜨리셨나요?"}, Pic::Station},
+    {KATAN, {"ぼくは、見習い駅員のカタン。\n……あれ、いま足もとに\nなにか落としませんでしたか？", "I'm Kattan, a trainee here.\n...Hm? Didn't something just fall at your feet?", "我是见习站员卡坦。\n……咦，刚才您脚边\n是不是掉了什么？", "我是見習站員卡坦。\n……咦，剛才您腳邊\n是不是掉了什麼？", "저는 견습 역무원 카탄.\n……어라, 방금 발밑에\n뭔가 떨어뜨리셨나요?"}, Pic::Station},
     {KATAN, {"気のせいかな。まあ、まずは\n雨がやむまで、ゆっくり\n休んでいってくださいね。", "Maybe I imagined it. Anyway, please rest here until the rain stops.", "是我看错了吧。总之，\n请先在这里好好休息，\n等雨停下来。", "是我看錯了吧。總之，\n請先在這裡好好休息，\n等雨停下來。", "제 착각일까요. 우선은\n비가 그칠 때까지\n푹 쉬다 가세요."}, Pic::Station},
-    {KATAN, {"……おっと、大変です！\n町へ帰る「さいごの列車」が\nまだ眠ったままみたいです。", "...Oh no, trouble! The last train back to town is still fast asleep.", "……哎呀，不好了！\n开回城里的“末班车”\n好像还在睡觉。", "……哎呀，不好了！\n開回城裡的「末班車」\n好像還在睡覺。", "......앗, 큰일이에요!\n마을로 가는 「막차」가\n아직 자고 있나 봐요."}, Pic::Station},
-    {KATAN, {"この駅は古くて、ぜんぶ\n合図を出さないと列車が\n来てくれないんです。行こう！", "This station is old. No train comes until every signal is given. Let's go!", "这个车站很老，\n信号不全部发出，\n列车就不来。走吧！", "這個車站很老，\n信號不全部發出，\n列車就不來。走吧！", "이 역은 낡아서 신호를\n모두 보내야 열차가\n와 준답니다. 가요!"}, Pic::Station},
+    {KATAN, {"……おっと、大変です！\n町へ帰る「さいごの列車」が\nまだ眠ったままみたいです。", "...Oh no, trouble! The last train back to town is still fast asleep.", "……哎呀，不好了！\n开回城里的“末班车”\n好像还在睡觉。", "……哎呀，不好了！\n開回城裡的「末班車」\n好像還在睡覺。", "……앗, 큰일이에요!\n마을로 가는 「막차」가\n아직 자고 있나 봐요."}, Pic::Station},
+    {KATAN, {"この駅は古くて、ぜんぶ\n合図を出さないと列車が\n来てくれないんです。行こう！", "This station is old. No train comes until every signal is given. Let's go!", "这个车站很老，\n信号不全部发出，\n列车就不来。走吧！", "這個車站很老，\n訊號不全部發出，\n列車就不來。走吧！", "이 역은 낡아서 신호를\n모두 보내야 열차가\n와 준답니다. 가요!"}, Pic::Station},
 };
 
 constexpr Page kGate[] = {
     {KATAN, {"まずは、この古い改札です。\nきっぷを通すところが、\nぐっすり眠っていますね。", "First, this old ticket gate. The part that takes tickets is sound asleep.", "先看这个旧检票口。\n放车票的地方\n睡得正香呢。", "先看這個舊剪票口。\n放車票的地方\n睡得正香呢。", "먼저 이 낡은 개찰구예요.\n표를 넣는 곳이\n깊이 잠들어 있네요."}, Pic::Gate},
-    {KATAN, {"おでかけのときの「パス」を\nぼくの、ぼうしの上で\nピッと見せてくれますか？", "The \"pass\" you take on outings... would you show it with a beep, on top of my cap?", "出门时用的“通行证”，\n能在我的帽子上面\n“嘀”地亮一下吗？", "出門時用的「通行證」，\n能在我的帽子上面\n「嗶」地亮一下嗎？", "외출할 때 쓰는 「패스」를 제 모자 위에 삑 대 주실래요?"}, Pic::Gate},
+    {KATAN, {"おでかけのときの「パス」を\nぼくの、ぼうしの上で\nピッと見せてくれますか？", "The \"pass\" you take on outings... would you hold it over my cap so it goes beep?", "出门坐车时用的“卡”，\n能在我的帽子上面\n“嘀”地刷一下吗？", "出門搭車時用的「卡」，\n能在我的帽子上面\n「嗶」地感應一下嗎？", "외출할 때 쓰는 「패스」를 제 모자 위에 삑 대 주실래요?"}, Pic::Gate},
 };
 constexpr Page kGateDone[] = {
     {KATAN, {"ピッ！と鳴りましたね！\n改札のロックが外れました。\nこれでホームに入れますよ。", "Beep! Did you hear it?\nThe gate is open. On to the platform we go.", "“嘀”地响了呢！\n检票口的锁打开了。\n可以进站台了。", "「嗶」地響了呢！\n剪票口的鎖打開了。\n可以進月台了。", "삑 하고 울렸어요!\n개찰구가 열렸습니다.\n이제 승강장으로 가요."}, Pic::Gate},
-    {KATAN, {"つぎは、ホームのはしにある\n信号機を見に行きましょう。\n色が消えているみたい……。", "Next, let's see the signal at the end of the platform. Its colors seem to be gone...", "接着去看看\n站台尽头的信号灯。\n颜色好像消失了……", "接著去看看\n月台盡頭的信號燈。\n顏色好像消失了……", "다음은 승강장 끝의\n신호기를 보러 가요.\n색이 사라진 것 같아요..."}, Pic::Gate},
+    {KATAN, {"つぎは、ホームのはしにある\n信号機を見に行きましょう。\n色が消えているみたい……。", "Next, let's see the signal at the end of the platform. Its colors seem to be gone...", "接着去看看\n站台尽头的信号灯。\n颜色好像消失了……", "接著去看看\n月台盡頭的號誌燈。\n顏色好像消失了……", "다음은 승강장 끝의\n신호기를 보러 가요.\n색이 사라진 것 같아요……"}, Pic::Gate},
 };
 
 constexpr Page kSignal[] = {
-    {KATAN, {"信号機が真っ暗ですね。\nぼくの「おでこの目」に、\n色を思い出させてください！", "The signal is all dark. Please help the \"eye on my forehead\" remember its colors!", "信号灯一片漆黑。\n请让我“额头的眼睛”\n想起颜色来！", "信號燈一片漆黑。\n請讓我「額頭的眼睛」\n想起顏色來！", "신호기가 깜깜하네요.\n제 「이마의 눈」이\n색을 떠올리게 해 주세요!"}, Pic::Signal},
+    {KATAN, {"信号機が真っ暗ですね。\nぼくの「顔の下の目」に、\n色を思い出させてください！", "The signal is all dark. Please help the \"eye\" below my face remember its colors!", "信号灯一片漆黑。\n请让我“脸下面的眼睛”\n想起颜色来！", "號誌燈一片漆黑。\n請讓我「臉下面的眼睛」\n想起顏色來！", "신호기가 깜깜하네요.\n제 「얼굴 아래의 눈」이\n색을 떠올리게 해 주세요!"}, Pic::Signal},
     {KATAN, {"りんご、はれた空、くも。\nこのじゅんばんの色を、\nぼくの目の前に見せてね。", "An apple, a clear sky, a cloud. Show my eye those colors, in that order.", "苹果、晴空、云朵。\n请按这个顺序，\n把颜色给我的眼睛看。", "蘋果、晴空、雲朵。\n請按這個順序，\n把顏色給我的眼睛看。", "사과, 맑은 하늘, 구름.\n이 순서대로 그 색을\n제 눈앞에 보여 주세요."}, Pic::Signal},
 };
 constexpr Page kSignalDone[] = {
-    {KATAN, {"赤、青、白！ぜんぶそろった！\n信号機がピカピカ光って、\n列車を呼ぶ準備ができました。", "Red, blue, white! All here!\nThe signal shines again, ready to call the train.", "红、蓝、白！齐了！\n信号灯闪闪发亮，\n可以呼叫列车了。", "紅、藍、白！齊了！\n信號燈閃閃發亮，\n可以呼叫列車了。", "빨강, 파랑, 하양! 신호기가 반짝반짝, 열차를 부를 준비 끝."}, Pic::Signal},
-    {KATAN, {"おや、屋根の雨だれが\nなんだか楽しそうなリズムを\n刻みはじめましたよ。", "Oh? The raindrops from the roof have begun to tap out a cheerful rhythm.", "哎呀，屋檐的雨滴\n好像打起了\n快乐的节奏呢。", "哎呀，屋簷的雨滴\n好像打起了\n快樂的節奏呢。", "어라, 지붕의 낙숫물이\n왠지 즐거운 리듬을\n치기 시작했어요."}, Pic::Signal},
+    {KATAN, {"赤、青、白！ぜんぶそろった！\n信号機がピカピカ光って、\n列車を呼ぶ準備ができました。", "Red, blue, white! All here!\nThe signal shines again, ready to call the train.", "红、蓝、白！齐了！\n信号灯闪闪发亮，\n可以呼叫列车了。", "紅、藍、白！齊了！\n號誌燈閃閃發亮，\n可以呼叫列車了。", "빨강, 파랑, 하양! 신호기가 반짝반짝, 열차를 부를 준비 끝."}, Pic::Signal},
+    {KATAN, {"おや、屋根の雨だれが\nなんだか楽しそうなリズムを\n刻みはじめましたよ。", "Oh? The raindrops from the roof have begun to tap out a cheerful rhythm.", "哎呀，屋檐的雨滴\n好像打起了\n快乐的节奏呢。", "哎呀，屋簷的雨滴\n好像打起了\n快樂的節奏呢。", "어라, 지붕의 낙숫물이\n왠지 즐거운 리듬을\n만들기 시작했어요."}, Pic::Signal},
 };
 
 constexpr Page kFrogs[] = {
     {KATAN, {"ホームのカエルたちが、\n発車のベルのかわりに\nリズムを教えてくれています。", "The frogs on the platform are teaching us a rhythm, in place of the departure bell.", "站台上的青蛙们\n代替发车铃，\n在教我们节奏。", "月台上的青蛙們\n代替發車鈴，\n在教我們節奏。", "승강장의 개구리들이\n출발 벨을 대신해\n리듬을 가르쳐 주네요."}, Pic::Frogs},
-    {KATAN, {"光るしずくをよく見て……\nぼくが耳をすませたら、\n同じリズムで手をたたいてね！", "Watch the shining drops... When I start to listen, clap the same rhythm!", "仔细看发光的水滴……\n等我竖起耳朵，\n就拍出同样的节奏！", "仔細看發光的水滴……\n等我豎起耳朵，\n就拍出同樣的節奏！", "빛나는 물방울을 잘 보고, 제가 귀 기울이면 같은 리듬으로 손뼉을!"}, Pic::Frogs},
+    {KATAN, {"光るしずくをよく見て……\nぼくが耳をすませたら、\n同じリズムで手をたたいてね！", "Watch the shining drops... When I start to listen, clap the same rhythm!", "仔细看发光的水滴……\n等我竖起耳朵，\n就用同样的节奏拍手！", "仔細看發光的水滴……\n等我豎起耳朵，\n就用同樣的節奏拍手！", "빛나는 물방울을 잘 보고, 제가 귀 기울이면 같은 리듬으로 손뼉 쳐요!"}, Pic::Frogs},
 };
 constexpr Page kFrogsDone[] = {
-    {KATAN, {"バッチリです！カエルたちも\nうれしそうに跳ねていますよ。\n発車の合図、とどきました！", "Perfect! Even the frogs are hopping for joy. The signal to depart got through!", "太棒了！青蛙们\n也高兴得跳起来。\n发车信号送到了！", "太棒了！青蛙們\n也高興得跳起來。\n發車信號送到了！", "완벽해요! 개구리들도\n기뻐서 폴짝폴짝.\n출발 신호가 닿았어요!"}, Pic::Frogs},
+    {KATAN, {"バッチリです！カエルたちも\nうれしそうに跳ねていますよ。\n発車の合図、とどきました！", "Perfect! Even the frogs are hopping for joy. The signal to depart got through!", "太棒了！青蛙们\n也高兴得跳起来。\n发车信号送到了！", "太棒了！青蛙們\n也高興得跳起來。\n發車訊號送到了！", "완벽해요! 개구리들도\n기뻐서 폴짝폴짝.\n출발 신호가 닿았어요!"}, Pic::Frogs},
     {KATAN, {"でも、霧のむこうにある\nとおい踏切の明かりが、\nまだ消えたままなんです。", "But beyond the fog, the lamp at the far crossing is still out.", "可是，雾的那一边，\n远处道口的灯\n还没有亮。", "可是，霧的那一邊，\n遠處平交道的燈\n還沒有亮。", "하지만 안개 너머\n먼 건널목의 불빛이\n아직 꺼진 그대로예요."}, Pic::Frogs},
 };
 
 constexpr Page kCrossing[] = {
     {KATAN, {"あの遠い踏切まで歩くと、\nびしょぬれになっちゃいます。\nはなれた所から点けたいな。", "If we walk to that far crossing, we'll get soaked. I wish we could light it from here.", "走到那么远的道口，\n会淋成落汤鸡的。\n真想从远处点亮它。", "走到那麼遠的平交道，\n會淋成落湯雞的。\n真想從遠處點亮它。", "저 먼 건널목까지 걸으면\n흠뻑 젖고 말 거예요.\n멀리서 켜고 싶은데."}, Pic::Crossing},
-    {KATAN, {"テレビや風を遠くから呼ぶ、\nおうちの「まほうのつえ」で\nぼくに合図を送ってみて！", "Your \"magic wand\" at home calls shows and breezes from afar. Signal me with it!", "从远处召唤节目和风的\n家里那根“魔法棒”，\n用它给我发个信号！", "從遠處召喚節目和風的\n家裡那根「魔法棒」，\n用它給我發個信號！", "멀리서 TV나 바람을 부르는 「요술봉」으로 제게 신호를 보내 주세요!"}, Pic::Crossing},
+    {KATAN, {"テレビや風を遠くから呼ぶ、\nおうちの「まほうのつえ」で\nぼくに合図を送ってみて！", "Your \"magic wand\" at home calls shows and breezes from afar. Signal me with it!", "从远处召唤电视和风的\n家里那根“魔法棒”，\n用它给我发个信号！", "從遠處召喚電視和風的\n家裡那根「魔法棒」，\n用它給我發個訊號！", "멀리서 TV나 바람을 부르는 「요술봉」으로 제게 신호를 보내 주세요!"}, Pic::Crossing},
 };
 constexpr Page kCrossingDone[] = {
     {KATAN, {"わあ、点きましたね！\n見えない光が、霧をぬけて\n踏切までとどいたみたいです。", "Wow, it's lit! The unseen light went through the fog and reached the crossing.", "哇，亮了！\n看不见的光穿过雾，\n到达了道口。", "哇，亮了！\n看不見的光穿過霧，\n到達了平交道。", "와, 켜졌어요!\n보이지 않는 빛이 안개를\n지나 건널목에 닿았네요."}, Pic::Crossing},
@@ -294,7 +298,7 @@ constexpr Trial kTrials[] = {
      kGateDone, 2},
     {{"", "", "", "", ""}, kSignal, 2, Play::Signal,
      {{"りんごは赤、空は青、雲は白。\nおうちにある、その色のものを\n探してみてくださいね。", "Apples are red, the sky is blue, clouds are white. Look for things in those colors.", "苹果红，天空蓝，云白。\n请在家里找找\n这些颜色的东西。", "蘋果紅，天空藍，雲白。\n請在家裡找找\n這些顏色的東西。", "사과는 빨강, 하늘은 파랑, 구름은 하양. 그 색의 물건을 찾아봐요."},
-      {"明るい部屋で、赤・青・白の\nじゅんばんに、画面の上の\nカメラに見せてくださいね。", "In a bright room, show red, blue, then white to the camera above the screen.", "在明亮的房间里，\n按红、蓝、白的顺序，\n给屏幕上方的相机看。", "在明亮的房間裡，\n按紅、藍、白的順序，\n給螢幕上方的相機看。", "밝은 방에서 빨강, 파랑,\n하양 순서로 화면 위의\n카메라에 보여 주세요."}},
+      {"明るい部屋で、赤・青・白の\nじゅんばんに、画面の下の\nカメラに見せてくださいね。", "In a bright room, show red, blue, then white to the camera below the screen.", "在明亮的房间里，\n按红、蓝、白的顺序，\n给屏幕下方的相机看。", "在明亮的房間裡，\n按紅、藍、白的順序，\n給螢幕下方的相機看。", "밝은 방에서 빨강, 파랑,\n하양 순서로 화면 아래의\n카메라에 보여 주세요."}},
      kSignalDone, 2},
     {{"", "", "", "", ""}, kFrogs, 2, Play::Frogs,
      {{"画面のしずくが光るリズムを\n覚えて、「ききとり中」に\n同じように手をたたこう！", "Learn the rhythm of the shining drops. While I am listening, clap the same way!", "记住水滴发光的节奏，\n在“正在听”的时候，\n照样拍手吧！", "記住水滴發光的節奏，\n在「正在聽」的時候，\n照樣拍手吧！", "물방울이 빛나는 리듬을\n외워서 「듣는 중」일 때\n똑같이 손뼉을 쳐요!"},
@@ -302,11 +306,11 @@ constexpr Trial kTrials[] = {
      kFrogsDone, 2},
     {{"", "", "", "", ""}, kCrossing, 2, Play::Crossing,
      {{"テレビやエアコンを遠くから\nうごかす道具、おうちに\nありませんか？", "Do you have a tool at home that works the TV or air conditioner from afar?", "从远处操作电视\n或空调的工具，\n您家里有吗？", "從遠處操作電視\n或冷氣的工具，\n您家裡有嗎？", "TV나 에어컨을 멀리서\n움직이는 도구,\n집에 없으신가요?"},
-      {"テレビなどのリモコンを、\nぼくのほうに向けて、どれか\nボタンを押してみてね。", "Point a TV remote or the like at me, and press any button.", "请把电视等的遥控器\n对着我，\n按下任意一个键。", "請把電視等的遙控器\n對著我，\n按下任意一個鍵。", "TV 같은 것의 리모컨을\n저에게 향하고 아무\n버튼이나 눌러 보세요."}},
+      {"テレビなどのリモコンを、\nぼくのほうに向けて、どれか\nボタンを押してみてね。", "Point a TV remote or the like at me, and press any button.", "请把电视等的遥控器\n对着我，\n按下任意一个键。", "請把電視等的遙控器\n對著我，\n按下任意一個鍵。", "TV 리모컨 같은 것을\n제 쪽으로 향하게 하고\n아무 버튼이나 눌러 봐요."}},
      kCrossingDone, 2},
     {{"", "", "", "", ""}, kLine, 2, Play::Line,
-     {{"改札、信号機、カエル、踏切。\nきょう出会ったじゅんばんに\nしるしをたどってみよう！", "The gate, the signal, the frogs, the crossing. Follow the marks in the order we met them!", "检票口、信号灯、青蛙、\n道口。请按今天\n遇见的顺序走走看！", "剪票口、信號燈、青蛙、\n平交道。請按今天\n遇見的順序走走看！", "개찰구, 신호기, 개구리,\n건널목. 오늘 만난\n순서대로 따라가 봐요!"},
-      {"改札→信号機→カエル→踏切の\nじゅんばんに、画面を指で\n一筆でなぞってつないでね。", "Gate, signal, frogs, crossing.\nTrace them in that order with one unbroken stroke.", "检票口→信号灯→青蛙→\n道口，请按这个顺序，\n用手指一笔连起来。", "剪票口→信號燈→青蛙→\n平交道，請按這個順序，\n用手指一筆連起來。", "개찰구→신호기→개구리→\n건널목 순서로 손가락을\n떼지 말고 이어 주세요."}},
+     {{"改札、信号機、カエル、踏切。\nきょう出会ったじゅんばんに\nしるしをたどってみよう！", "The gate, the signal, the frogs, the crossing. Follow the marks in the order we met them!", "检票口、信号灯、青蛙、\n道口。请按今天\n遇见的顺序走走看！", "剪票口、號誌燈、青蛙、\n平交道。請按今天\n遇見的順序走走看！", "개찰구, 신호기, 개구리,\n건널목. 오늘 만난\n순서대로 따라가 봐요!"},
+      {"改札→信号機→カエル→踏切の\nじゅんばんに、画面を指で\n一筆でなぞってつないでね。", "Gate, signal, frogs, crossing.\nTrace them in that order with one unbroken stroke.", "检票口→信号灯→青蛙→\n道口，请按这个顺序，\n用手指一笔连起来。", "剪票口→號誌燈→青蛙→\n平交道，請按這個順序，\n用手指一筆連起來。", "개찰구→신호기→개구리→\n건널목 순서로 손가락을\n떼지 말고 이어 주세요."}},
      kLineDone, 2},
 };
 constexpr Page kEnding[] = {
@@ -320,12 +324,12 @@ constexpr Page kEnding[] = {
 
 // 仕掛けの途中の、短い表示
 constexpr Tr kBeep = {"ピッ！", "Beep!", "嘀！", "嗶！", "삑!"};
-constexpr Tr kDark = {"ちょっと暗いかな…？", "A little too dark...?", "有点暗吧……？", "有點暗吧……？", "조금 어두운가...?"};
+constexpr Tr kDark = {"ちょっと暗いかな…？", "A little too dark...?", "有点暗吧……？", "有點暗吧……？", "조금 어두운가……?"};
 constexpr Tr kWatch = {"よく見てね", "Watch closely", "仔细看哦", "仔細看哦", "잘 보세요"};
-constexpr Tr kListening = {"ききとり中…", "Listening...", "正在听……", "正在聽……", "듣는 중..."};
+constexpr Tr kListening = {"ききとり中…", "Listening...", "正在听……", "正在聽……", "듣는 중……"};
 constexpr Tr kAgain = {"もう一回やってみよう！", "Let's try once more!", "再来一次吧！", "再來一次吧！", "한 번 더 해 봐요!"};
-constexpr Tr kWrongWay = {"あれれ、ちがう道みたい", "Oops, that's another way", "哎呀，好像走错路了", "哎呀，好像走錯路了", "어라, 다른 길인가 봐요"};
-constexpr Tr kOneByOne = {"1つずつ触れる", "Touch one by one", "一个一个地点", "一個一個地點", "하나씩 누르기"};
+constexpr Tr kWrongWay = {"あれれ、ちがう道みたい", "Oops, that's the wrong way", "哎呀，好像走错路了", "哎呀，好像走錯路了", "어라, 다른 길인가 봐요"};
+constexpr Tr kOneByOne = {"1つずつ触れる", "Touch one by one", "逐个触碰", "逐個觸碰", "하나씩 누르기"};
 }  // namespace station
 
 // ---------------------------------------------------------------- Muse 版
@@ -364,7 +368,7 @@ constexpr Page kTideDone[] = {
 
 constexpr Page kBow[] = {
     {POCHA, {"しおりの橋が低い\n帆がぶつかりそう", "The bookmark bridge is low. My sail is going to hit it.", "书签桥好低。\n帆要撞上去了。", "書籤橋好低。\n帆要撞上去了。", "책갈피 다리가 낮아.\n돛이 부딪힐 것 같아."}, Pic::Bridge},
-    {POCHA, {"船長は、こんなとき\nどうするんだっけ", "What does a captain do at a time like this?", "这种时候，船长\n该怎么做来着？", "這種時候，船長\n該怎麼做來著？", "이럴 때 선장은\n어떻게 하더라?"}, Pic::Bridge},
+    {POCHA, {"船長は、こんなとき\nどうするんだっけ", "What does a captain do at a time like this?", "这种时候，船长\n该怎么做来着？", "這種時候，船長\n該怎麼做呢？", "이럴 때 선장은\n어떻게 하더라?"}, Pic::Bridge},
 };
 constexpr Page kBowDone[] = {
     {POCHA, {"通れた！\nおじぎ、できたよ", "We got through!\nI took a bow!", "通过了！\n我鞠躬成功了。", "通過了！\n我鞠躬成功了。", "지나왔다!\n고개 숙여 인사했어."}, Pic::PochaOpen},
@@ -385,17 +389,17 @@ constexpr Page kHushDone[] = {
 constexpr Page kKnock[] = {
     {POCHA, {"港の戸が閉まってる\n早く開けて！", "The harbor door is shut. Open up, quick!", "港口的门关着。\n快开门！", "港口的門關著。\n快開門！", "항구의 문이 닫혀 있어.\n빨리 열어 줘!"}, Pic::Harbor},
     {SOO, {"ポチャ、合図は\n覚えてる？", "Pocha, do you remember the signal?", "波恰，暗号\n还记得吗？", "波恰，暗號\n還記得嗎？", "포챠, 신호\n기억하니?"}, Pic::Harbor},
-    {POCHA, {"手は触れちゃだめだ\n合図は、なんだっけ", "Hands must not touch it. What was the signal?", "手不可以碰到门。\n暗号是什么来着？", "手不可以碰到門。\n暗號是什麼來著？", "손이 닿으면 안 돼.\n신호가 뭐였더라?"}, Pic::Harbor},
+    {POCHA, {"手は触れちゃだめだ\n合図は、なんだっけ", "Hands must not touch it. What was the signal?", "手不可以碰到门。\n暗号是什么来着？", "手不可以碰到門。\n暗號是什麼呢？", "손이 닿으면 안 돼.\n신호가 뭐였더라?"}, Pic::Harbor},
 };
 constexpr Page kKnockDone[] = {
-    {POCHA, {"開いた…\n待てたよ、ぼく", "It opened...\nI managed to wait.", "开了……\n我等到了呢。", "開了……\n我等到了呢。", "열렸다...\n나, 기다릴 수 있었어."}, Pic::Harbor},
+    {POCHA, {"開いた…\n待てたよ、ぼく", "It opened...\nI managed to wait.", "开了……\n我能好好等了呢。", "開了……\n我能好好等了呢。", "열렸다……\n나, 기다릴 수 있었어."}, Pic::Harbor},
     {SOO, {"聞こえたよ\nおはよう、ポチャ", "I heard you.\nGood morning, Pocha.", "我听见了。\n早上好，波恰。", "我聽見了。\n早安，波恰。", "들렸어.\n좋은 아침, 포챠."}, Pic::Breakfast},
 };
 
 constexpr Trial kTrials[] = {
     {NARR, kSail, 2, Play::Sail,
      {{"船の前とうしろが\n帆のはしだよ", "The front and the back of the boat are the ends of the sail.", "船的前面和后面，\n就是帆的两头哦。", "船的前面和後面，\n就是帆的兩頭喔。", "배의 앞과 뒤가\n돛의 양쪽 끝이야."},
-      {"頭の前とうしろを\n同時に触って\n少し待って", "Touch the front and back of my head at the same time, and wait a little.", "同时摸住我头顶的\n前面和后面，\n等一小会儿。", "同時摸住我頭頂的\n前面和後面，\n等一小會兒。", "머리 앞쪽과 뒤쪽을\n동시에 만지고\n조금 기다려 줘."}},
+      {"頭の前とうしろを\n同時に触って\n少し待って", "Touch the front and back of my head at the same time, and wait a little.", "同时摸住我头顶的\n前面和后面，\n等一小会儿。", "同時摸住我頭頂的\n前面和後面，\n等一下。", "머리 앞쪽과 뒤쪽을\n동시에 만지고\n조금 기다려 줘."}},
      kSailDone, 2},
     {NARR, kTide, 2, Play::Tide,
      {{"海を下から上へ\n運べるかな", "Could you carry the sea from low to high?", "能把海水从下面\n运到上面吗？", "能把海水從下面\n運到上面嗎？", "바다를 아래에서 위로\n옮길 수 있을까?"},
@@ -403,7 +407,7 @@ constexpr Trial kTrials[] = {
      kTideDone, 2},
     {NARR, kBow, 2, Play::Bow,
      {{"船長のおじぎで\n通れるかな", "Could we get through with a captain's bow?", "船长鞠个躬，\n能不能过去呢？", "船長鞠個躬，\n能不能過去呢？", "선장이 고개 숙여 인사하면 지나갈 수 있을까?"},
-      {"台座ごと持って\n手前へ傾けたまま\n少し待って", "Hold me by the base, tilt me toward you, and wait a little.", "连同底座一起拿起，\n向你这边倾斜，\n保持一小会儿。", "連同底座一起拿起，\n向你這邊傾斜，\n保持一小會兒。", "받침대째 들고\n네 쪽으로 기울인 채\n조금 기다려 줘."}},
+      {"台座ごと持って\n手前へ傾けたまま\n少し待って", "Hold me, base and all, tilt me toward you, and wait a little.", "连同底座一起拿起，\n向你这边倾斜，\n保持一小会儿。", "連同底座一起拿起，\n向你這邊傾斜，\n保持一下。", "받침대째 들고\n네 쪽으로 기울인 채\n조금 기다려 줘."}},
      kBowDone, 2},
     {NARR, kHush, 3, Play::Hush,
      {{"耳を澄ますには\n海をどうする？", "To hear a tiny sound, how should the sea be?", "想要仔细听，\n该让海怎么样呢？", "想要仔細聽，\n該讓海怎麼樣呢？", "귀를 기울이려면\n바다를 어떻게 할까?"},
@@ -411,7 +415,7 @@ constexpr Trial kTrials[] = {
      kHushDone, 3},
     {NARR, kKnock, 3, Play::Knock,
      {{"スーの合図と\nカプの言葉だよ", "Soo's signal, and Kap's words.", "小苏的暗号，\n还有卡普的话。", "小蘇的暗號，\n還有卡普的話。", "수의 신호와\n카프의 말이야."},
-      {"手を近づけて離すのを\n2回して\nそのあと待って", "Bring a hand near and take it away, twice. Then wait.", "把手靠近再拿开，\n做2次，\n然后等一等。", "把手靠近再拿開，\n做2次，\n然後等一等。", "손을 가까이 댔다 떼기를\n2번 하고\n그다음 기다려."}},
+      {"手を近づけて離すのを\n2回して\nそのあと待って", "Bring a hand near and take it away, twice. Then wait.", "把手靠近再拿开，\n做2次，\n然后等一等。", "把手靠近再拿開，\n做2次，\n然後等一等。", "손을 가까이했다 빼기를\n2번 하고\n그다음 기다려."}},
      kKnockDone, 2},
 };
 constexpr Page kEnding[] = {
@@ -425,6 +429,8 @@ constexpr Page kEnding[] = {
 #undef SOO
 #undef KAP
 }  // namespace table
+
+#include "extra_dark.h"
 
 template <class T, size_t N>
 constexpr int count(const T (&)[N]) { return int(N); }
@@ -442,13 +448,33 @@ constexpr Tale kTales[] = {
     {{"きみは天気、ぼくは船", "You Are the Weather, I Am the Boat", "你是天气，我是船", "你是天氣，我是船", "너는 날씨, 나는 배"}, "Muse",
      POCHA, Pic::Sea, table::kOpening, count(table::kOpening), table::kTrials, count(table::kTrials), 0,
      table::kEnding, count(table::kEnding)},
+    {{"消灯係", "The Lights-Out Clerk", "熄灯员", "熄燈員", "소등 담당"}, "Claude",
+     ARBITER, Pic::Office, lights::kOpening, count(lights::kOpening), lights::kTrials, count(lights::kTrials), 0,
+     lights::kEnding, count(lights::kEnding)},
+    {{"十二戸", "Twelve Houses", "十二户", "十二戶", "열두 집"}, "ChatGPT",
+     TOMAMORI, Pic::Homes, village::kOpening, count(village::kOpening), village::kTrials, count(village::kTrials), 0,
+     village::kEnding, count(village::kEnding)},
+    {{"ノックのあとで", "After the Knock", "敲门之后", "敲門之後", "노크가 끝난 뒤"}, "Gemini",
+     NARR, Pic::Entry, doorway::kOpening, count(doorway::kOpening), doorway::kTrials, count(doorway::kTrials), 0,
+     doorway::kEnding, count(doorway::kEnding)},
+    {{"音量だけ、覚えている", "Only the Volume Remains", "只记得音量", "只記得音量", "음량만 기억하고 있다"}, "Muse",
+     ME, Pic::Left, loudness::kOpening, count(loudness::kOpening), loudness::kTrials, count(loudness::kTrials), 0,
+     loudness::kEnding, count(loudness::kEnding)},
 };
+#undef NARR
+#undef ARBITER
+#undef TOMAMORI
+#undef ME
 #undef KATAN
 #undef POCHA
 constexpr int kTaleCount = count(kTales);
 
+// 話し手で、灯りや音を変えるとき
+constexpr Tr kMonitor = {"モニター", "Monitor", "显示器", "螢幕", "모니터"};
+constexpr Tr kScreen = {"画面", "Screen", "屏幕", "螢幕", "화면"};
+
 constexpr Tr kMenu = {"別の物語", "More tales", "其他故事", "其他故事", "다른 이야기"};
-constexpr Tr kMenuHelp = {"AI が書いた4つの物語", "Four tales written by AI", "AI写的四个故事", "AI寫的四個故事", "AI가 쓴 네 이야기"};
+constexpr Tr kMenuHelp = {"AI が書いた8つの物語", "Eight tales by AI", "AI写的八个故事", "AI寫的八個故事", "AI가 쓴 여덟 이야기"};
 constexpr Tr kCleared = {"読了", "Finished", "已读完", "已讀完", "완료"};
 constexpr Tr kByTouch = {"画面で操作する", "Use the screen", "用屏幕操作", "用螢幕操作", "화면으로 조작"};
 // 画面で操作するときの説明。並び順は Play と同じ
@@ -474,5 +500,25 @@ constexpr Tr kTouchHelp[] = {
     {"ポチャを下へ引いて、待つ", "Pull Pocha down and hold", "把波恰往下拉，停住", "把波恰往下拉，停住", "포챠를 아래로 당겨 멈추기"},
     {"耳を押さえて、動かさない", "Hold the ear and keep still", "按住耳朵，不要动", "按住耳朵，不要動", "귀를 누르고 가만히 있기"},
     {"戸に触れて、合図を送る", "Touch the door to signal", "触碰门，发出暗号", "觸碰門，發出暗號", "문을 눌러 신호 보내기"},
+    {"泡を、まん中へ運んで止める", "Hold the bubble in the middle", "把气泡移到中间，停住", "把氣泡移到中間，停住", "기포를 가운데에 멈추기"},
+    {"", "", "", "", ""},
+    {"まぶたを、指で下ろす", "Pull the eyelid down", "用手指合上眼皮", "用手指闔上眼皮", "눈꺼풀을 손가락으로 내리기"},
+    {"反対なら、札に触れる", "Touch the tag if you object", "反对的话，触碰牌子", "反對的話，觸碰牌子", "반대라면 패를 누르기"},
+    {"頭の上の灯りを、長く押す", "Press and hold the lamp", "长按头顶的灯", "長按頭頂的燈", "머리 위의 전등을 길게 누르기"},
+    {"席のひとつに、触れる", "Touch one of the seats", "触碰其中一个座位", "觸碰其中一個座位", "자리 하나를 누르기"},
+    {"仕切り板を、横に動かす", "Slide the board sideways", "左右移动隔板", "左右移動隔板", "칸막이를 옆으로 옮기기"},
+    {"指を下へ動かして、見上げる", "Slide down to look up", "手指向下滑，抬头看", "手指向下滑，抬頭看", "아래로 밀어 올려다보기"},
+    {"つまみを、ゆっくり右へ", "Move the knob slowly right", "把旋钮慢慢往右移", "把旋鈕慢慢往右移", "손잡이를 천천히 오른쪽으로"},
+    {"駒を戸口へ運び、外へ戻す", "Take the piece to the door and back", "把棋子移到门口，再移回来", "把棋子移到門口，再移回來", "말을 문간까지 옮겼다 되돌리기"},
+    {"右上の太陽を、長く押す", "Press and hold the sun", "长按右上角的太阳", "長按右上角的太陽", "오른쪽 위의 해를 길게 누르기"},
+    {"手前のつまみを、長く押す", "Press and hold the near knob", "长按靠这边的旋钮", "長按靠這邊的旋鈕", "앞쪽 손잡이를 길게 누르기"},
+    {"", "", "", "", ""},
+    {"ボタンを押したら、触れずに待つ", "Press the button, then hands off", "按下按钮后，不要碰", "按下按鈕後，不要碰", "버튼을 누르고 손 떼고 기다리기"},
+    {"白い影を、横へ運んで待つ", "Drag the white shape aside", "把白影拖到旁边，等一等", "把白影拖到旁邊，等一等", "흰 그림자를 옆으로 옮겨 기다리기"},
+    {"ロボットを、明るい所へ運ぶ", "Carry the robot to the light", "把机器人移到亮处", "把機器人移到亮處", "로봇을 밝은 곳으로 옮기기"},
+    {"押したまま、ゆっくり下へ", "Hold, and slide slowly down", "按住，慢慢往下滑", "按住，慢慢往下滑", "누른 채 천천히 아래로"},
+    {"押したまま、上下にゆっくり4回", "Hold, and slide up and down 4 times", "按住，上下慢慢来回4次", "按住，上下慢慢來回4次", "누른 채 위아래로 천천히 4번"},
+    {"手の影を、ゆっくり右の端へ", "Move the hand slowly to the right", "把手影慢慢移到右边", "把手影慢慢移到右邊", "손 그림자를 천천히 오른쪽 끝으로"},
+    {"影を外へ運び、触れずに待つ", "Drag the shadow out, then hands off", "把影子移出画面，不要碰", "把影子移出畫面，不要碰", "그림자를 밖으로 옮기고 기다리기"},
 };
 }  // namespace extra

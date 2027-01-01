@@ -23,7 +23,7 @@ constexpr Page kPrologue[] = {
 };
 
 constexpr Page kBothOk = {{"娘", "Young woman", "年轻女子", "年輕女子", "젊은 여자"}, {"探偵さま、ですね。\nお待ちしておりました。\nどうぞ、お入りください。", "You must be the detective. I have been expecting you.\nPlease, do come in.", "您就是侦探吧。\n我一直在等您。\n请进。", "您就是偵探吧。\n我一直在等您。\n請進。", "탐정님이시군요.\n기다리고 있었습니다.\n어서 들어오세요."}, Pic::Door};
-constexpr Page kCamOnly = {{"娘", "Young woman", "年轻女子", "年輕女子", "젊은 여자"}, {"お声が少し遠いようです。\nでも、お顔は見えました。\nどうぞ、お入りください。", "Your voice is a little faint, but I can see your face.\nPlease, do come in.", "您的声音有些远，\n不过我看见您的脸了。\n请进。", "您的聲音有點遠，\n不過我看見您的臉了。\n請進。", "목소리가 조금 머네요.\n그래도 얼굴은 보여요.\n어서 들어오세요."}, Pic::Door};
+constexpr Page kCamOnly = {{"娘", "Young woman", "年轻女子", "年輕女子", "젊은 여자"}, {"お声が少し遠いようです。\nでも、お顔は見えました。\nどうぞ、お入りください。", "Your voice is a little faint, but I can see your face.\nPlease, do come in.", "您的声音有些远，\n不过我看见您的脸了。\n请进。", "您的聲音有點遠，\n不過我看見您的臉了。\n請進。", "목소리가 좀 멀게 들려요.\n그래도 얼굴은 보여요.\n어서 들어오세요."}, Pic::Door};
 constexpr Page kMicOnly = {{"娘", "Young woman", "年轻女子", "年輕女子", "젊은 여자"}, {"探偵さま、ですね。\nお顔が暗くて見えませんが、\nどうぞ、お入りください。", "You must be the detective. It is too dark to see your face, but please, do come in.", "您就是侦探吧。\n太暗了，看不清您的脸，\n不过，请进。", "您就是偵探吧。\n太暗了，看不清您的臉，\n不過，請進。", "탐정님이시군요. 어두워서\n얼굴은 안 보이지만,\n어서 들어오세요."}, Pic::Door};
 constexpr Page kNone = {{"娘", "Young woman", "年轻女子", "年輕女子", "젊은 여자"}, {"呼び鈴の調子が悪くて。\n探偵さまですよね？\nどうぞ、お入りください。", "The doorbell is acting up. You are the detective, aren't you?\nPlease, do come in.", "门铃有点不灵了。\n您就是侦探吧？\n请进。", "門鈴有點故障了。\n您就是偵探吧？\n請進。", "초인종이 말썽이네요.\n탐정님 맞으시죠?\n어서 들어오세요."}, Pic::Door};
 
@@ -47,8 +47,8 @@ constexpr const char* kMemoEn[] = {
     "Quench every lamp,",
     "let the veil of night fall.",
     "Then, where wisdom",
-    "dwells, call three times,",
-    "as if upon a door.",
+    "dwells, knock three times,",
+    "as upon a door.",
 };
 constexpr const char* kMemoKo[] = {
     "등불을 모두 끄고",
@@ -97,8 +97,8 @@ constexpr SongLine kSong[] = {
     {{"ねんねこ ねんねこ ちいさなぼうや", "Hush-a-bye, my little one", "睡吧 睡吧 小小的宝宝", "睡吧 睡吧 小小的寶寶", "자장자장 작은 아가야"}, 0},
     {{"おみみをかたっぽ まくらにあずけ", "Lay one ear upon the pillow", "一只耳朵 贴在枕头上", "一隻耳朵 貼在枕頭上", "한쪽 귀를 베개에 대고"}, 8500},
     {{"ひとつ ふたつ みっつ よっつ", "One and two, three and four", "一 二 三 四 慢慢地数", "一 二 三 四 慢慢地數", "하나 둘 셋 넷 천천히"}, 17200},
-    {{"おててはおひざ しずかにおまち", "Hands in your lap, wait quietly", "小手放膝上 静静地等", "小手放膝上 靜靜地等", "손은 무릎에 조용히 기다려"}, 25800},
-    {{"おきてはいえぬ しるしのひみつ", "A secret sign none tell awake", "醒着不能说 图案的秘密", "醒著不能說 圖案的祕密", "깨면 말 못 할 그림의 비밀"}, 34500},
+    {{"おててはおひざ しずかにおまち", "Hands in your lap, wait quietly", "小手放膝上 静静地等", "小手放膝上 靜靜地等", "손은 무릎에, 조용히 기다려"}, 25800},
+    {{"おきてはいえぬ しるしのひみつ", "A secret sign, untold awake", "醒着不能说 图案的秘密", "醒著不能說 圖案的祕密", "깨면 말 못 할 표식의 비밀"}, 34500},
     {{"ゆめのすきまに ぽつり ぽつり", "Slips from dreams, bit by bit", "在梦的缝隙 轻轻吐露", "在夢的縫隙 輕輕吐露", "꿈 틈새로 한 마디 두 마디"}, 43100},
 };
 constexpr Tr kTapeLabel = {"1973年録音 童歌", "Lullaby, rec. 1973", "1973年录音 童谣", "1973年錄音 童謠", "1973년 녹음 동요"};
@@ -116,12 +116,12 @@ constexpr Tr kNote[] = {
 // 古い金庫の銘板。意味: StackChan をダイヤルの代わりに持ち上げ、台座ごと右へ90度、左へ270度、右へ180度回す。
 // 首だけを回すとモーターを傷めるので、持ち上げて回すように書いてある。
 constexpr Tr kSafe[] = {
-    {"ツマミ失ハレタリ", "The dial is lost:", "旋钮已失", "旋鈕已失", "손잡이 사라졌다"},
+    {"ツマミ失ハレタリ", "The dial is lost:", "旋钮已失", "旋鈕已失", "손잡이 없도다"},
     {"機械ヲ以テ代ヘヨ", "use the machine.", "当以机械代之", "當以機械代之", "기계로 대신하라"},
     {"", "", "", "", ""},
-    {"右回リ　壱", "Right turn  I", "右转　壹", "右轉　壹", "우회전  I"},
-    {"左回リ　参", "Left turn  III", "左转　叁", "左轉　參", "좌회전  III"},
-    {"右回リ　弐", "Right turn  II", "右转　贰", "右轉　貳", "우회전  II"},
+    {"右回リ　壱", "Right turn  I", "右转　壹", "右轉　壹", "시계 방향  I"},
+    {"左回リ　参", "Left turn  III", "左转　叁", "左轉　參", "반시계 방향  III"},
+    {"右回リ　弐", "Right turn  II", "右转　贰", "右轉　貳", "시계 방향  II"},
     {"", "", "", "", ""},
     {"持チ上ゲテ回セ", "Lift it to turn.", "须提起而转之", "須提起而轉之", "들어 올려 돌려라"},
     {"首ハ捻ルベカラズ", "Twist no neck.", "切勿扭其颈", "切勿扭其頸", "목은 비틀지 마라"},
@@ -168,7 +168,7 @@ constexpr Tr kHanged = {"吊るされた男", "Hanged Man", "倒吊人", "吊人
 constexpr Tr kSun = {"太陽", "Sun", "太阳", "太陽", "태양"};
 
 // 品や場所を初めて選んだときだけ出る解説。謎の答えにつながることは書かない
-constexpr Tr kDeskIntro = {"父が使っていた机だ。\nいろいろな品が置いてある。", "The desk the father used.\nAll sorts of things lie here.", "这是她父亲用过的书桌。\n上面放着各种东西。", "這是她父親用過的書桌。\n上面放著各種東西。", "아버지가 쓰던 책상이다.\n여러 물건이 놓여 있다."};
+constexpr Tr kDeskIntro = {"父が使っていた机だ。\nいろいろな品が置いてある。", "Her father's desk.\nAll sorts of things lie here.", "这是她父亲用过的书桌。\n上面放着各种东西。", "這是她父親用過的書桌。\n上面放著各種東西。", "아버지가 쓰던 책상이다.\n여러 물건이 놓여 있다."};
 constexpr Tr kShelfIntro = {"古い本がぎっしり並ぶ本棚だ。\n木箱がひとつ置かれている。", "A bookcase packed with old books, and one wooden box.", "塞满旧书的书架。\n上面放着一个木箱。", "塞滿舊書的書架。\n上面放著一個木箱。", "낡은 책이 가득한 책장.\n나무 상자가 하나 있다."};
 constexpr Tr kTapeIntro = {"古いカセットテープだ。\n幸いにも書斎にBOOMBOXが\nあるので、再生できる。", "An old cassette tape. Luckily, there is a boombox in the study to play it on.", "一盘旧磁带。\n幸好书房里有台BOOMBOX，\n可以播放。", "一捲舊錄音帶。\n幸好書房裡有台BOOMBOX，\n可以播放。", "오래된 카세트테이프다.\n마침 서재에 BOOMBOX가\n있어서 재생할 수 있다."};
 constexpr Tr kNoteIntro = {"黒い革の手帳だ。\n開くと、走り書きがあった。", "A black leather notebook.\nInside is a hurried scrawl.", "一本黑色皮面的手账。\n里面是潦草的字迹。", "一本黑色皮面的手帳。\n裡面是潦草的字跡。", "검은 가죽 수첩이다.\n휘갈겨 쓴 글이 있다."};
@@ -231,8 +231,8 @@ constexpr Page kTruth[] = {
     {{"", "", "", "", ""}, {"写真の娘は、あなたを\n館に招き入れた女とは\nまるで別人だった。", "The girl in the photo looked nothing like the woman who had let you into the mansion.", "照片上的女孩，\n和迎你进门的女人\n完全不是同一个人。", "照片上的女孩，\n和迎你進門的女人\n完全不是同一個人。", "사진 속의 딸은 당신을\n맞이한 여자와는 전혀\n다른 사람이었다."}, Pic::Shadow},
     {{"紗世？", "Sayo?", "纱世？", "紗世？", "사요?"}, {"……あら。\n見てしまったのね。", "...Oh, my.\nSo you have seen it.", "……哎呀。\n被你看到了呢。", "……哎呀。\n被你看到了呢。", "......어머.\n보고 말았네."}, Pic::Villain},
     {{"偽の紗世", "False Sayo", "假纱世", "假紗世", "가짜 사요"}, {"宗一郎とは、長いこと\n一緒に稼いだ仲だったわ。\n人には言えない仕事でね。", "Soichiro and I made money together for years, in work one doesn't speak of.", "我和宗一郎，很多年来\n一直是一起赚钱的搭档。\n干的是见不得人的活。", "我和宗一郎，很多年來\n一直是一起賺錢的搭檔。\n做的是見不得人的事。", "소이치로와는 오랫동안\n함께 돈을 벌었지. 남에게\n말 못 할 일로."}, Pic::Villain},
-    {{"偽の紗世", "False Sayo", "假纱世", "假紗世", "가짜 사요"}, {"でもあの人、金の取り分で\n揉めはじめたの。だから、\n消えてもらったわ。", "But then he began to quarrel over his share of the gold.\nSo I got rid of him.", "可他后来为了分金子，\n跟我起了争执。所以，\n我就让他消失了。", "可他後來為了分金子，\n跟我起了爭執。所以，\n我就讓他消失了。", "그런데 금의 몫을 두고\n다투기 시작했어. 그래서\n사라지게 해 줬어."}, Pic::Villain},
-    {{"偽の紗世", "False Sayo", "假纱世", "假紗世", "가짜 사요"}, {"本物の紗世も、一緒にね。\n金の在り処だけが、\n分からなかったのよ。", "The real Sayo, too. The one thing I could not find was where the gold is.", "真正的纱世，也一起。\n只有金子藏在哪里，\n我一直不知道。", "真正的紗世，也一起。\n只有金子藏在哪裡，\n我一直不知道。", "진짜 사요도 함께 말이야.\n금이 어디 있는지만\n알 수가 없었지."}, Pic::VillainKnife},
+    {{"偽の紗世", "False Sayo", "假纱世", "假紗世", "가짜 사요"}, {"でもあの人、金の取り分で\n揉めはじめたの。だから、\n消えてもらったわ。", "But then he began to quarrel over his share of the gold.\nSo I got rid of him.", "可他后来为了分金子，\n跟我起了争执。所以，\n我就让他消失了。", "可他後來為了分金子，\n跟我起了爭執。所以，\n我就讓他消失了。", "그런데 금을 나누다가\n다투기 시작했어. 그래서\n사라지게 했지."}, Pic::Villain},
+    {{"偽の紗世", "False Sayo", "假纱世", "假紗世", "가짜 사요"}, {"本物の紗世も、一緒にね。\n金の在り処だけが、\n分からなかったのよ。", "The real Sayo, too. The one thing I never found was where the gold was.", "真正的纱世，也一起。\n只有金子藏在哪里，\n我一直不知道。", "真正的紗世，也一起。\n只有金子藏在哪裡，\n我一直不知道。", "진짜 사요도 함께 말이야.\n금이 어디 있는지만\n알 수가 없었지."}, Pic::VillainKnife},
     {{"偽の紗世", "False Sayo", "假纱世", "假紗世", "가짜 사요"}, {"ご苦労さま、探偵さん。\n在り処がわかれば、\nもうお前に用はないわ。", "Well done, detective. Now that I know, you are of no more use to me.", "辛苦你了，侦探。\n既然知道了地方，\n你就没有用处了。", "辛苦你了，偵探。\n既然知道了地方，\n你就沒有用處了。", "수고했어, 탐정 양반.\n장소를 알았으니 이제\n너한테 볼일은 없어."}, Pic::VillainKnife},
 };
 
@@ -242,7 +242,7 @@ constexpr Tr kCommands[] = {{"こうげき", "FIGHT", "攻击", "攻擊", "공�
 constexpr Tr kAppear = {"にせの　サヨが　あらわれた！", "False SAYO appeared!", "假纱世出现了！", "假紗世出現了！", "가짜 사요가 나타났다!"};
 constexpr Tr kAttack = {"たんていの　こうげき！\nサヨに　ダメージを　あたえた！", "DETECTIVE attacks!\nSAYO takes damage!", "侦探发动攻击！\n对纱世造成了伤害！", "偵探發動攻擊！\n對紗世造成了傷害！", "탐정의 공격!\n사요에게 피해를 입혔다!"};
 constexpr Tr kWon = {"かいしんの　いちげき！\nにせの　サヨを　たおした！", "A critical hit!\nFalse SAYO was defeated!", "会心一击！\n打倒了假纱世！", "會心一擊！\n打倒了假紗世！", "회심의 일격!\n가짜 사요를 쓰러뜨렸다!"};  // 3回目の「こうげき」
-constexpr Tr kSpell = {"スタックチャンは即死魔法をとなえた。\nサヨはしななかった。", "STACKCHAN casts a death spell.\nSAYO did not die.", "StackChan咏唱了即死魔法。\n纱世没有死。", "StackChan詠唱了即死魔法。\n紗世沒有死。", "StackChan은 즉사 마법을 외웠다.\n사요는 죽지 않았다."};
+constexpr Tr kSpell = {"スタックチャンは即死魔法をとなえた。\nサヨはしななかった。", "STACKCHAN cast a death spell.\nSAYO did not die.", "StackChan咏唱了即死魔法。\n纱世没有死。", "StackChan詠唱了即死魔法。\n紗世沒有死。", "StackChan은 즉사 마법을 외웠다.\n사요는 죽지 않았다."};
 constexpr Tr kRun = {"たんていは　にげだした！\nしかし　とびらが　あかない！", "DETECTIVE tried to run!\nBut the door will not open!", "侦探想要逃跑！\n可是门打不开！", "偵探想要逃跑！\n可是門打不開！", "탐정은 도망치려 했다!\n하지만 문이 열리지 않는다!"};
 constexpr Tr kDamage = {"サヨの　こうげき！\nたんていは　９の　ダメージ！", "SAYO attacks!\nDETECTIVE takes 9 damage!", "纱世发动攻击！\n侦探受到了9点伤害！", "紗世發動攻擊！\n偵探受到了9點傷害！", "사요의 공격!\n탐정은 9의 피해를 입었다!"};
 constexpr Tr kEndure = {"サヨの　こうげき！\nたんていは　ふみとどまった！", "SAYO attacks!\nDETECTIVE hangs on!", "纱世发动攻击！\n侦探撑住了！", "紗世發動攻擊！\n偵探撐住了！", "사요의 공격!\n탐정은 버텨 냈다!"};
@@ -250,16 +250,16 @@ constexpr Tr kEndure = {"サヨの　こうげき！\nたんていは　ふみ�
 constexpr Page kEnding[] = {
     {{"", "", "", "", ""}, {"女は、もう動かない。\n館に静けさが戻った。", "The woman moves no more.\nSilence has returned to the mansion.", "女人已经不再动弹。\n洋馆恢复了寂静。", "女人已經不再動彈。\n洋館恢復了寂靜。", "여자는 이제 움직이지\n않는다. 저택에 정적이\n돌아왔다."}, Pic::Hall},
     {{"", "", "", "", ""}, {"警察に言うわけにも\nいかない。話せば、\n金のことも知れてしまう。", "You cannot go to the police. If you talk, they will learn about the gold as well.", "也不能报警。\n一旦说出来，金子的事\n也会被人知道。", "也不能報警。\n一旦說出來，金子的事\n也會被人知道。", "경찰에 말할 수도 없다.\n말하면 금에 대해서도\n알려지고 만다."}, Pic::Hall},
-    {{"", "", "", "", ""}, {"手元のStackChanには、\n遺産の在り処が\nまだ光っている。", "On the StackChan in your hands, the way to the legacy is still glowing.", "手中的StackChan上，\n遗产的所在之处\n仍在发光。", "手中的StackChan上，\n遺產的所在之處\n仍在發光。", "손안의 StackChan에는\n유산이 있는 곳이\n아직 빛나고 있다."}, Pic::Device},
+    {{"", "", "", "", ""}, {"手元のStackChanには、\n遺産の在り処が\nまだ光っている。", "On the StackChan in your hands, the hiding place of the legacy is still glowing.", "手中的StackChan上，\n遗产的所在之处\n仍在发光。", "手中的StackChan上，\n遺產的所在之處\n仍在發光。", "손안의 StackChan에는\n유산이 있는 곳이\n아직 빛나고 있다."}, Pic::Device},
     {{"", "", "", "", ""}, {"あなたは一人、\n霧の中へ歩き出した。", "Alone, you walked away into the fog.", "你独自一人，\n走进了雾中。", "你獨自一人，\n走進了霧中。", "당신은 홀로\n안개 속으로 걸어갔다."}, Pic::Fog},
 };
+constexpr Tr kTitle = {"洋館の遺言", "The Mansion's Will", "洋馆的遗言", "洋館的遺言", "저택의 유언"};
 constexpr Tr kFin = {"完", "The End", "完", "完", "끝"};
 
 // 「完」の後の案内。クリア後に遊べる「別の物語」を紹介する
 constexpr Tr kAfterword[] = {
     {"「洋館の遺言」の物語と仕掛けは、\n人間が考えました。", "A human created the story and puzzles of \"The Mansion's Will\".", "《洋馆的遗言》的故事和机关\n是由人类构思的。", "《洋館的遺言》的故事和機關\n是由人類構思的。", "「저택의 유언」의 이야기와 장치는 사람이 생각했습니다."},
-    {"追加コンテンツとして、物語と仕掛けを\nAI が考えた話を4つ用意しました。", "As extra content, there are four tales created by AI.", "作为追加内容，还准备了四个\n由AI构思故事和机关的作品。", "作為追加內容，還準備了四個\n由AI構思故事和機關的作品。", "추가 콘텐츠로, AI가 이야기와 장치를 생각한 작품 네 편을 준비했습니다."},
-    {"物語が理解できるか、途中で進めなく\nならないかは、分かりません。", "We can't promise that they make sense, or that you won't get stuck.", "故事能不能看懂、会不会中途\n卡住，我们也不知道。", "故事能不能看懂、會不會中途\n卡住，我們也不知道。", "이야기가 이해될지, 도중에 막히지 않을지는 알 수 없습니다."},
+    {"追加コンテンツとして、物語と仕掛けを\nAI が考えた話を8つ用意しました。", "As extra content, there are eight more tales. AI created their stories and puzzles.", "作为追加内容，还准备了八个\n由AI构思故事和机关的作品。", "作為追加內容，還準備了八個\n由AI構思故事和機關的作品。", "추가 콘텐츠로, AI가 이야기와 장치를 생각한 작품 여덟 편을 준비했습니다."},
     {"よかったら、メインメニューの\n「別の物語」から遊んでください。", "If you like, try them from \"More tales\" on the main menu.", "有兴趣的话，请从主菜单的\n“其他故事”进去玩玩看。", "有興趣的話，請從主選單的\n「其他故事」進去玩玩看。", "괜찮으시다면 메인 메뉴의 「다른 이야기」에서 즐겨 주세요."},
 };
 constexpr Tr kToMenu = {"メインメニューに戻る", "Back to main menu", "返回主菜单", "返回主選單", "메인 메뉴로 돌아가기"};
@@ -315,6 +315,7 @@ constexpr Tr kNotebook = {"メモ", "Notes", "笔记", "筆記", "노트"};
 constexpr Tr kSettings = {"設定", "Settings", "设置", "設定", "설정"};
 constexpr Tr kLanguage = {"言語 / Language", "言語 / Language", "语言 / Language", "語言 / Language", "언어 / Language"};
 constexpr Tr kVolume = {"音量", "Volume", "音量", "音量", "음량"};
+constexpr Tr kToTitle = {"メニューに戻る", "Main menu", "返回主菜单", "返回主選單", "메뉴로 돌아가기"};
 constexpr Tr kHint = {"ヒント", "Hints", "提示", "提示", "힌트"};
 constexpr Tr kHintTabs[] = {{"ヒント1", "Hint 1", "提示1", "提示1", "힌트1"}, {"ヒント2", "Hint 2", "提示2", "提示2", "힌트2"}, {"ヒント3", "Hint 3", "提示3", "提示3", "힌트3"}};
 
@@ -330,7 +331,7 @@ constexpr Sensor kSensors[] = {  // 並び順は Part と同じ
     {{"タッチ画面", "Touch screen", "触摸屏", "觸控螢幕", "터치 화면"}, {"指で触れた場所がわかります。\n右の枠の中をなぞってください。", "Knows where you touch.\nTrace inside the frame on the right.", "能知道手指触碰的位置。\n请在右边的框里滑动手指。", "能知道手指觸碰的位置。\n請在右邊的框裡滑動手指。", "손가락이 닿은 위치를 압니다.\n오른쪽 틀 안을 문질러 보세요."}, 48, 35, 24},
     {{"頭のタッチ", "Head touch", "头部触摸", "頭部觸控", "머리 터치"}, {"頭の上の3か所で、触れたことを\n感じ取ります。\n指先で軽く触れてください。", "Feels touch at three spots on top of the head. Touch lightly with a fingertip.", "头顶有3处可以感应触摸。\n请用指尖轻轻触碰。", "頭頂有3處可以感應觸摸。\n請用指尖輕輕觸碰。", "머리 위 3곳에서 접촉을 느낍니다.\n손끝으로 가볍게 만져 보세요."}, 32, 0, 11},
     {{"照度センサー", "Light sensor", "光线传感器", "亮度感測器", "조도 센서"}, {"まわりの明るさを測ります。\n画面の下を手で覆ったり、\nライトを当てたりしてください。", "Measures the light around it. Cover the area below the screen, or shine a light there.", "测量周围的亮度。\n请用手遮住屏幕下方，\n或用灯光照一照。", "測量周圍的亮度。\n請用手遮住螢幕下方，\n或用燈光照一照。", "주변의 밝기를 잽니다.\n화면 아래를 손으로 가리거나\n빛을 비춰 보세요."}, 61, 68, 7},
-    {{"近接センサー", "Proximity sensor", "接近传感器", "近接感測器", "근접 센서"}, {"赤外線のはね返りで、近さを測ります。\n画面の下に、手を近づけたり\n離したりしてください。", "Measures closeness with infrared. Move your hand toward and away from the area below the screen.", "利用红外线的反射测量远近。\n请把手靠近屏幕下方，\n再慢慢移开。", "利用紅外線的反射測量遠近。\n請把手靠近螢幕下方，\n再慢慢移開。", "적외선 반사로 거리를 잽니다.\n화면 아래에 손을 가까이\n댔다가 떼어 보세요."}, 61, 68, 7},
+    {{"近接センサー", "Proximity sensor", "接近传感器", "近接感測器", "근접 센서"}, {"赤外線のはね返りで、近さを測ります。\n画面の下に、手を近づけたり\n離したりしてください。", "Measures closeness with infrared. Move your hand toward and away from the area below the screen.", "利用红外线的反射测量远近。\n请把手靠近屏幕下方，\n再慢慢移开。", "利用紅外線的反射測量遠近。\n請把手靠近螢幕下方，\n再慢慢移開。", "적외선 반사로 거리를 잽니다.\n화면 아래에서 손을\n가까이했다 멀리해 보세요."}, 61, 68, 7},
     {{"マイク", "Microphone", "麦克风", "麥克風", "마이크"}, {"音の大きさを測ります。\n声を出したり、手を叩いたり\nしてください。", "Measures how loud sounds are.\nSpeak, or clap your hands.", "测量声音的大小。\n请说说话，或拍拍手。", "測量聲音的大小。\n請說說話，或拍拍手。", "소리의 크기를 잽니다.\n말을 하거나 손뼉을 쳐 보세요."}, 71, 68, 7},
     {{"カメラ", "Camera", "摄像头", "相機", "카메라"}, {"画面の下のレンズに写ったものの、\n動きや色を見分けます。", "Detects motion and color through the lens below the screen.", "通过屏幕下方的镜头，\n识别动作和颜色。", "透過螢幕下方的鏡頭，\n辨識動作和顏色。", "화면 아래 렌즈에 비친 것의\n움직임과 색을 구분합니다."}, 48, 68, 8},
     {{"傾きセンサー", "Tilt sensor", "倾斜传感器", "傾斜感測器", "기울기 센서"}, {"地面のある方向がわかります。\n胴体を両手で持って傾けると、\nおもりが下を指します。", "Knows which way is down. Tilt the body with both hands, and the weight will point down.", "能知道地面在哪个方向。\n用双手拿着机身倾斜，\n重锤就会指向下方。", "能知道地面在哪個方向。\n用雙手拿著機身傾斜，\n重錘就會指向下方。", "땅이 있는 방향을 압니다.\n몸통을 두 손으로 기울이면\n추가 아래를 가리킵니다."}, 48, 40, 16},
@@ -373,7 +374,7 @@ constexpr Tr kChart = {"絵と数の対応表", "Number chart", "图案与数字
 constexpr Tr kNoChart = {"まだ見つかっていない", "Not found yet", "尚未找到", "尚未找到", "아직 찾지 못함"};
 constexpr Tr kPlay = {"再生", "Play", "播放", "播放", "재생"};
 constexpr Tr kStop = {"停止", "Stop", "停止", "停止", "정지"};
-constexpr Tr kStart = {"傾けて遊ぶ", "Tilt to play", "倾斜游玩", "傾斜遊玩", "기울여서 놀기"};
+constexpr Tr kStart = {"傾けて遊ぶ", "Tilt to play", "倾斜着玩", "傾斜著玩", "기울여서 놀기"};
 constexpr const char* kNthEn[] = {"first", "second", "third", "fourth", "fifth"};
 constexpr const char* kNthKo[] = {"첫", "두", "세", "네", "다섯"};
 // 絵の英語名。日本語名は src/icons_data.h。並び順も同じ

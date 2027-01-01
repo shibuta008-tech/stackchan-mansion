@@ -36,6 +36,7 @@ void brightness(uint8_t value);
 
 Touch touch();
 uint8_t head();        // bit0=額側 bit1=中央 bit2=後ろ
+void headLevels(int (&level)[3]);  // 触れている強さ。額側、中央、後ろの順に、0（触れていない）- 3
 bool ambientOk();
 uint16_t ambient();    // 明るさの生値
 
@@ -84,8 +85,14 @@ enum class Picture {
     City, CitySleep, Hill, Water, Train, Roads, Boat,                                    // 別の物語（ChatGPT 版）
     Station, Gate, Signal, Frogs, Crossing, RailMap, Trolley, StationClear,             // 別の物語（Gemini 版）
     Sea, Pocha, PochaOpen, Shallow, Bridge, Steam, SteamWay, Harbor, Breakfast,         // 別の物語（Muse 版）
+    Office, Form, Window, Town, Counter, Slip, Home, Ledger,                              // 別の物語（Claude 版「消灯係」）
+    Valley, Altar, Homes, Lattice, Tags, Assembly, Border, ValleyNight,                   // 別の物語（ChatGPT 版「十二戸」）
+    Entry, Corridor, Lock, Handle, Mist, Pale, Tall, Behind,                              // 別の物語（Gemini 版「ノックのあとで」）
+    Room, Beam, Chair, Wall, Lying, Hand, Exit, Left,                                     // 別の物語（Muse 版「音量だけ、覚えている」）
 };
 const uint8_t* picture(Picture p, size_t& size);
+void chimePlay();                           // 起動音（assets/chime.wav）
+const uint8_t* openingVideo(size_t& size);  // 起動時の動画。形式は tools/make_opening.py
 
 // 説明書で使うセンサー。Begin と End で挟んだ間だけ動かす
 bool nearBegin();
@@ -127,8 +134,8 @@ void saveVolume(int level);
 int loadVolume();  // まだ変えていなければ -1
 
 // 別の物語の記録（src/game.cpp の extraBits）。本編の進み具合を消しても残る
-void saveExtra(uint32_t bits);
-uint32_t loadExtra();  // なければ 0
+void saveExtra(uint64_t bits);
+uint64_t loadExtra();  // なければ 0
 
 void log(const char* fmt, ...);
 

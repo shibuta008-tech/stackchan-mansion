@@ -13,7 +13,7 @@ HEADER = 23  # u8g2 形式の見出しの長さ。続けて、英数字、漢字
 
 STR = r'"((?:[^"\\\n]|\\.)*)"'
 TEXTS = r"[{(]\s*((?:%s\s*)+),\s*%s,\s*%s,\s*%s,\s*%s[})]" % ((STR,) * 5)  # 日本語, 英語, 簡体字, 繁体字, 韓国語
-code = "".join((SRC / f).read_text(encoding="utf-8") for f in ("story.h", "rooms.h", "extra.h", "game.cpp"))
+code = "".join((SRC / f).read_text(encoding="utf-8") for f in ("story.h", "rooms.h", "extra.h", "extra_dark.h", "game.cpp"))
 code = re.sub(r"(?m)(^|\s)//.*$", "", code)
 code = re.sub(r"(const char\* k\w+\[\w*\] = \{)", r"\1,", code)  # 1つの言語だけの配列を、TEXTS と見分ける
 rest = "".join(re.findall(STR, re.sub(TEXTS, "", code)))  # 言語ごとの配列など。どの書体にも入れてみる

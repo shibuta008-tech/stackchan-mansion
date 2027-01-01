@@ -303,11 +303,17 @@ void drawIcon(int index, int x, int y, int size, uint32_t ink, uint32_t paper) {
     }
 }
 
-// 開いた絵（320x240、RGB565）。JPEG を開くのは時間がかかるので、最後に使った2枚を控えておく。開けなければ nullptr
+// 開いた絵（320x240、RGB565）。JPEG を開くのは時間がかかるので、最後に使った3枚を控えておく。開けなければ nullptr
 const uint8_t* openPicture(hal::Picture p) {
-    static LGFX_Sprite* kept[2];
-    static int keptIndex[2] = {-1, -1}, last;
-    if (keptIndex[last] != int(p)) last = !last;
+    constexpr int kKeep = 3;
+    static LGFX_Sprite* kept[kKeep];
+    static int keptIndex[kKeep] = {-1, -1, -1}, last;
+    static uint32_t usedAt[kKeep], uses;
+    if (keptIndex[last] != int(p)) {
+        int found = int(std::find(keptIndex, keptIndex + kKeep, int(p)) - keptIndex);
+        last = found < kKeep ? found : int(std::min_element(usedAt, usedAt + kKeep) - usedAt);
+    }
+    usedAt[last] = ++uses;
     auto*& k = kept[last];
     if (!k) {
         k = new LGFX_Sprite;
@@ -358,15 +364,33 @@ int picturePan(hal::Picture p) {
         case Pic::StationClear: return 24;
         case Pic::Harbor: case Pic::Breakfast: return 18;
         case Pic::Bridge: return 46;
+        case Pic::Form: return 42;
+        case Pic::Window: return 50;
+        case Pic::Office: return 30;
+        case Pic::Home: return 50;
+        case Pic::Altar: return 80;
+        case Pic::Homes: return 60;
+        case Pic::Lattice: return 50;
+        case Pic::Border: return 50;
+        case Pic::Assembly: return 90;
+        case Pic::ValleyNight: return 40;
+        case Pic::Corridor: case Pic::Pale: case Pic::Tall: return 34;
+        case Pic::Lock: return 52;
+        case Pic::Handle: return 70;
+        case Pic::Mist: return 76;
+        case Pic::Entry: case Pic::Behind: return 24;
+        case Pic::Room: case Pic::Left: case Pic::Exit: return 84;
+        case Pic::Chair: case Pic::Hand: case Pic::Lying: return 70;
+        case Pic::Wall: return 80;
         default: return 0;
     }
 }
 
-void lightStation(hal::Picture p);  // extra_play.h
+void lightStation(const Page& p);  // extra_play.h
 
 void drawDialog(const Page& p) {
     drawPicture(p.picture, 136, picturePan(p.picture));
-    if (cur == Scene::Tale) lightStation(p.picture);
+    if (cur == Scene::Tale) lightStation(p);
     g->fillRect(0, 136, 320, 104, kPanel);
     g->drawFastHLine(0, 136, 320, kGold);
     int y = 148;
@@ -619,13 +643,14 @@ uint16_t titleLight;     // タイトルを映している間の部屋の明る�
 
 // ---- 別の物語の記録 ----
 // 1つの数にまとめて、本編の進み具合とは別に保存する
-constexpr uint32_t kMansionCleared = 1;                    // 本編を最後まで進めた
-constexpr uint32_t taleCleared(int i) { return i < 3 ? 2u << i : 1u << 10; }  // 物語を最後まで進めた
-constexpr int taleShift(int i) { return i < 2 ? 4 + i * 8 : 22 + (i - 2) * 5; }  // ここから、解いた仕掛け。20は下の kWondered
-constexpr uint32_t taleMask(int i) { return (i == 0 ? 63u : 31u) << taleShift(i); }  // 仕掛けの数は、Claude 版だけ6つ
-constexpr uint32_t kWondered = 1u << 20;                   // 五号のひとりごとを見た
-uint32_t extraBits;
-void setExtra(uint32_t bits) {
+constexpr uint64_t kMansionCleared = 1;                    // 本編を最後まで進めた
+constexpr uint64_t taleCleared(int i) { return uint64_t(1) << (i < 3 ? 1 + i : i < 4 ? 10 : 48 + i); }  // 物語を最後まで進めた
+constexpr int taleShift(int i) { return i < 2 ? 4 + i * 8 : i < 4 ? 22 + (i - 2) * 5 : 32 + (i - 4) * 5; }  // ここから、解いた仕掛け。20は下の kWondered
+constexpr uint64_t taleMask(int i) { return uint64_t(i == 0 ? 63 : 31) << taleShift(i); }  // 仕掛けの数は、いちばん上の物語だけ6つ
+constexpr uint64_t kWondered = 1u << 20;                   // 五号のひとりごとを見た
+constexpr uint64_t kNoted = uint64_t(1) << 56;             // 消灯係で、規則にない操作を「記録する」と答えた
+uint64_t extraBits;
+void setExtra(uint64_t bits) {
     if (bits == extraBits) return;
     extraBits = bits;
     hal::saveExtra(bits);
@@ -829,6 +854,7 @@ void go(Scene next) {
 }
 
 // 会話を進める。最後のページを閉じたら true
+bool hushed;             // 次へ進むときの音も鳴らさない
 bool dialog(const Page* pages, size_t count) {
     drawDialog(pages[page]);
     if (!hal::touch().pressed) return false;
@@ -837,7 +863,7 @@ bool dialog(const Page* pages, size_t count) {
         pageAt = hal::now() - full;  // 1回目のタップは全文表示
         return false;
     }
-    hal::tone(700, 25);
+    if (!hushed) hal::tone(700, 25);
     if (page + 1 >= count) return true;
     ++page;
     pageAt = hal::now();
@@ -2572,11 +2598,11 @@ void drawLive(Part part) {
             static color::View seenColor;
             if (fresh) seenColor = color::look(camFrame);
             const struct { const char* name; bool on; uint32_t color; } kChips[] = {
-                {tr("動", "Move", "动", "動", "동"), movingCells >= config::kMotionCells, kGold},
-                {tr("赤", "Red", "红", "紅", "적"), seenColor.red >= config::kColorShare, rgb(255, 90, 80)},
-                {tr("青", "Blue", "蓝", "藍", "청"), seenColor.blue >= config::kColorShare, rgb(90, 150, 255)}};
+                {tr("動", "Move", "动", "動", "동작"), movingCells >= config::kMotionCells, kGold},
+                {tr("赤", "Red", "红", "紅", "빨강"), seenColor.red >= config::kColorShare, rgb(255, 90, 80)},
+                {tr("青", "Blue", "蓝", "藍", "파랑"), seenColor.blue >= config::kColorShare, rgb(90, 150, 255)}};
             for (int i = 0; i < 3; ++i) {
-                g->fillRoundRect(v.x + kW + 4, v.y + 4 + i * 34, 30, 30, 5, kChips[i].on ? kChips[i].color : kGray);
+                g->fillRoundRect(v.x + kW + 2, v.y + 4 + i * 34, 34, 30, 5, kChips[i].on ? kChips[i].color : kGray);
                 if (english()) g->setFont(&fonts::DejaVu9);
                 else g->setFont(kFontUi);
                 g->setTextColor(kChips[i].on ? kInk : kText);
@@ -2613,7 +2639,7 @@ void drawLive(Part part) {
             g->drawWideLine(x, cy, x + kR * sinf(rad), cy - kR * cosf(rad), 3, kGold);
             g->setFont(kFontUi);
             g->setTextColor(kText);
-            g->drawString(deg > 0 ? tr("右回り", "Right", "右转", "右轉", "우회전") : deg < 0 ? tr("左回り", "Left", "左转", "左轉", "좌회전") : tr("正面", "Front", "正面", "正面", "정면"), v.x + 118, cy - 26);
+            g->drawString(deg > 0 ? tr("右回り", "Right", "右转", "右轉", "시계 방향") : deg < 0 ? tr("左回り", "Left", "左转", "左轉", "반시계 방향") : tr("正面", "Front", "正面", "正面", "정면"), v.x + 118, cy - 26);
             snprintf(text, sizeof(text), tr("%d度", "%d deg", "%d度", "%d度", "%d도"), abs(deg));
             g->drawString(text, v.x + 118, cy + 2);
             break;
@@ -3340,8 +3366,8 @@ void tickAfterword() {
     shade(0, 240);
     g->setFont(kFontUiS);
     g->setTextColor(kText);
-    int y = 12;
-    for (const char* s : story::kAfterword) y += drawWrapped(s, 16, y, 296, 20, 1000) * 20 + 6;
+    int y = 26;
+    for (const char* s : story::kAfterword) y += drawWrapped(s, 16, y, 296, 20, 1000) * 20 + 14;
     drawButton(kToMenuButton, story::kToMenu, kFontUiS);
     if (elapsed() > 500 && pressed(kToMenuButton)) go(Scene::Title);
 }
@@ -3355,7 +3381,6 @@ void startBattle() {
     say(Step::Enter, "");
 }
 
-constexpr Tr kTitle = {"洋館の遺言", "The Mansion's Will", "洋館的遺言", "洋館的遺言", "저택의 유언"};
 
 // 言語のボタンを、y から3つと2つの2段に並べる。showNow なら今の言語だけを金色にする。選んだら true
 bool chooseLanguage(int y, int h, bool showNow) {
@@ -3416,18 +3441,22 @@ void chooseVolume() {
 }
 
 void tickSettings() {
-    constexpr Rect kHints = {20, 192, 280, 38};
-    const bool playing = settingsFrom != Scene::Title;  // ヒントは、書斎に入ってから使える
+    constexpr Rect kHints = {20, 192, 120, 38}, kToTitle = {152, 192, 148, 38};
+    const bool playing = settingsFrom != Scene::Title;  // 下の2つは、書斎に入ってから使える
     g->fillScreen(kUiBg);
     g->setFont(kFontUi);
     g->setTextColor(kText);
     centered(ui::kSettings, 14);
     chooseLanguage(50, 36, true);
     chooseVolume();
-    if (playing) drawButton(kHints, ui::kHint);
+    if (playing) {
+        drawButton(kHints, ui::kHint);
+        drawBack(kToTitle, ui::kToTitle);
+    }
     drawBack();
     if (backTo(settingsFrom)) return;
     if (playing && pressed(kHints)) go(Scene::Hint);
+    else if (playing && pressed(kToTitle)) go(Scene::Title);  // 進み具合は保存してあるので、続きから遊べる
 }
 
 #include "extra_play.h"
@@ -3446,6 +3475,77 @@ bool skipRequested() {
     if (!skipSince || hal::now() - skipSince < 3000) return false;
     skipSince = 0;
     return true;
+}
+
+// 電源を入れて最初に操作する画面。言語をまだ選んでいなければ、選ぶ画面
+Scene firstScene() { return hal::loadLanguage() < 0 ? Scene::Language : Scene::Title; }
+
+// ---- 起動時の動画 ----
+// 前のコマから変わった点だけが並んでいる（形式は tools/make_opening.py）。画面に直接描き足していく
+
+const uint8_t* openingAt;  // 次に読むところ
+int openingShown;          // 描き終えたコマの数
+int openingFade;           // 暗くした回数
+bool chimed;               // 起動音を鳴らした
+
+uint32_t openingNumber() {
+    uint32_t n = 0;
+    for (int shift = 0;; shift += 7) {
+        uint8_t b = *openingAt++;
+        n |= uint32_t(b & 127) << shift;
+        if (b < 128) return n;
+    }
+}
+
+void drawOpeningFrame() {
+    uint32_t size = openingAt[0] | openingAt[1] << 8 | openingAt[2] << 16 | uint32_t(openingAt[3]) << 24;
+    openingAt += 4;
+    const uint8_t* end = openingAt + size;
+    auto* to = reinterpret_cast<uint16_t*>(row(0));
+    while (openingAt < end) {
+        to += openingNumber();
+        uint32_t n = openingNumber();
+        for (uint32_t i = 0; i < n; ++i) {
+            int v = (i % 2 ? *openingAt++ & 15 : *openingAt >> 4) * 17;
+            *to++ = __builtin_bswap16(uint16_t((v >> 3) << 11 | (v >> 2) << 5 | v >> 3));  // 上位バイトが先
+        }
+        if (n % 2) ++openingAt;
+    }
+}
+
+void tickOpening() {
+    constexpr uint32_t kChimeAt = 2600;  // 起動音を鳴らし始める時刻。冠の先に点が付くのに合わせる
+    constexpr uint32_t kHold = 2000, kFadeStep = 70;  // 描き終えた絵を見せる長さと、暗くしていく間隔
+    constexpr int kFadeSteps = 5;
+    size_t size = 0;
+    const uint8_t* data = hal::openingVideo(size);
+    if (size < 4 || hal::touch().pressed) {  // 触れると飛ばせる
+        go(firstScene());
+        return;
+    }
+    const int frames = data[0] | data[1] << 8, fps = data[2] | data[3] << 8;
+    if (!page) {
+        page = 1;
+        openingAt = data + 4;
+        openingShown = openingFade = 0;
+        chimed = false;
+        g->fillScreen(TFT_WHITE);
+    }
+    // 描くのが遅れたら、たまったコマをまとめて描き足して追いつく
+    const int due = std::min<int>(frames, elapsed() * fps / 1000 + 1);
+    while (openingShown < due) drawOpeningFrame(), ++openingShown;
+    if (!chimed && elapsed() >= kChimeAt) {
+        chimed = true;
+        hal::chimePlay();
+    }
+    const uint32_t shownAll = frames * 1000 / fps + kHold;
+    if (elapsed() < shownAll) return;
+    const int dark = (elapsed() - shownAll) / kFadeStep;
+    if (dark > kFadeSteps) {
+        go(firstScene());
+        return;
+    }
+    while (openingFade < dark) shade(0, 240), ++openingFade;
 }
 
 void skip() {
@@ -3495,6 +3595,7 @@ void skip() {
         case Scene::Memo: go(memoRead ? room : Scene::Plea); break;
         case Scene::Intercom: finishIntercom(); break;
         case Scene::Extras: go(Scene::Title); break;
+        case Scene::Opening: go(firstScene()); break;
         case Scene::Tale: skipTale(); break;
         default: go(Scene(int(cur) + 1)); break;
     }
@@ -3505,14 +3606,17 @@ void skip() {
 void begin(LGFX_Sprite* canvas) {
     g = canvas;
     cur = Scene::Title;
+    menuPage = 0;
     homeCheck = neckTurned = homing = false;
     extraBits = hal::loadExtra();
     const int level = hal::loadVolume();
     setVolume(level < 0 ? config::kVolumeDefault : std::min(level, kVolumeTop));
     const int chosen = hal::loadLanguage();
     lang = chosen >= 0 && chosen < kLangs ? Lang(chosen) : Lang::Ja;
-    go(chosen < 0 ? Scene::Language : Scene::Title);
+    go(firstScene());
 }
+
+void playOpening() { go(Scene::Opening); }
 
 void tick() {
     if (skipRequested()) {
@@ -3540,19 +3644,20 @@ void tick() {
             g->setFont(kFontL);
             g->setTextColor(kText);
             if (hasSave) {
-                centered(kTitle, 158);
+                centered(story::kTitle, 158);
                 drawButton(kContinueButton, ui::kContinue);
                 drawBack(kNewButton, ui::kNewGame);
                 if (hit(kContinueButton)) resume();
                 else if (hit(kNewButton)) go(Scene::Prologue);
                 break;
             }
-            centered(kTitle, 176);
+            centered(story::kTitle, 176);
             g->setFont(kFontS);
             g->setTextColor(kGold);
             if ((hal::now() / 600) % 2) centered(tr("画面に触れて始める", "Touch the screen to begin", "触摸屏幕开始", "觸碰螢幕開始", "화면을 터치해 시작"), 216);
             if (tapped) go(Scene::Prologue);
             break;
+        case Scene::Opening: tickOpening(); break;
         case Scene::Language: tickLanguage(); break;
         case Scene::Extras: tickExtras(); break;
         case Scene::Tale: tickTale(); break;
@@ -3675,6 +3780,7 @@ void ball(float& x, float& y) {
     y = ballY / kCell;
 }
 const char* mazeRow(int row) { return kMaze[row]; }
+bool clueOpen() { return notePages != nullptr; }
 int talePart() { return int(at); }
 int taleTrial() { return trialIndex; }
 int wrappedLines(const char* text, int width) { return drawWrapped(text, 0, -9999, width, 0, 100000); }

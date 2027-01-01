@@ -1,4 +1,4 @@
-// AI が書いた4つの物語を遊ぶ部分。文は src/extra.h。
+// AI が書いた8つの物語を遊ぶ部分。文は src/extra.h と src/extra_dark.h。後の4つの仕掛けは src/dark_play.h。
 // 画面を描く道具などを共用するので、game.cpp の無名の名前空間の中から読み込む。
 
 using extra::Play;
@@ -9,12 +9,13 @@ namespace midnight = extra::midnight;
 namespace station = extra::station;
 namespace table = extra::table;
 
-enum class At { Talk, Shelf, Trial, Solved, Change, Card };  // 物語のどこにいるか
-enum class Then { Advance, Trial, Change, Card };            // 会話が終わったら進む先
+enum class At { Talk, Shelf, Trial, Solved, Change, Card, Choice, Record };  // 物語のどこにいるか
+enum class Then { Advance, Trial, Change, Card, Choice, Record };  // 会話が終わったら進む先
 At at;
 Then then;
 int taleIndex, trialIndex;
 int asking = -1;            // 続きからか、はじめからかを聞いている物語
+int menuPage;               // 選ぶ画面の、何枚目を出しているか
 const Tale& tale() { return extra::kTales[taleIndex]; }
 const Trial& trial() { return tale().trials[trialIndex]; }
 bool trialDone(int i) { return extraBits >> (taleShift(taleIndex) + i) & 1; }
@@ -206,6 +207,9 @@ struct {
     float open;              // 戸の開き具合 0-1
 } knock;
 
+bool usesCamera(Play p);    // dark_play.h
+bool usesNear(Play p);
+void resetDark();
 void closeSense() {
     hal::micEnd();
     hal::nearEnd();
@@ -222,7 +226,7 @@ void openSense() {
     hand = {};
     hand.base = 2047;
     Play p = trial().play;
-    if (!byTouch && (p == Play::Glow || p == Play::Boat || p == Play::Knock)) hal::nearBegin();
+    if (!byTouch && (p == Play::Glow || p == Play::Boat || p == Play::Knock || usesNear(p))) hal::nearBegin();
     yawAt = yawStillAt = hal::now();
     if (p == Play::Frogs) {  // 手がかりを読み直した後は、お手本から
         stage = 0;
@@ -238,6 +242,13 @@ void openSense() {
         rail.wrongAt = 0;
     }
     if (p == Play::Signal || p == Play::Tide) memset(&eye, 0, sizeof(eye));
+    if (taleIndex >= 4) {
+        resetDark();
+        if (p != Play::Breath) {  // 手がかりを読み直した後は、初めから。息の揺れだけは、数えた分を残す
+            stage = 0;
+            gauge = 0;
+        }
+    }
     if (p == Play::Tide) tide = {};
     if (p == Play::Sail) sail = {};
     if (p == Play::Bow) bow = {};
@@ -248,7 +259,7 @@ void openSense() {
     if (byTouch) return;
     if (p == Play::Gate) sense.nfc = hal::nfcBegin();
     if (p == Play::Crossing) remoteSeen = hal::remoteCount();
-    if ((p == Play::Signal || p == Play::Tide) && (sense.camera = hal::cameraBegin())) {
+    if ((p == Play::Signal || p == Play::Tide || usesCamera(p)) && (sense.camera = hal::cameraBegin())) {
         hal::cameraAutoColor(true);
         camFrames = 0;
     }
@@ -562,7 +573,7 @@ bool playEclipse(uint32_t dt) {
     taleLed(stage == 2 ? dim(rgb(255, 150, 60), 1 - n) : dim(rgb(40, 70, 220), n));
     return stage == 2 && gauge <= 0;
 }
-bool darkRoom() { return trial().play == Play::Eclipse && !stage && hal::now() - atSince > 700 && hal::ambient() < config::kEclipseMinLux && gauge <= 0; }
+bool darkRoom() { return (trial().play == Play::Eclipse || trial().play == Play::Out) && !stage && hal::now() - atSince > 700 && hal::ambient() < config::kEclipseMinLux && gauge <= 0; }
 
 // 雨が一粒、星が三つ、雨が一粒
 void drawDrop(uint32_t since) {
@@ -1067,7 +1078,10 @@ void drawRails(bool gold) {
 }
 // 仕掛けを解いた後の会話でも、点いた明かりやつながった線路を、絵に重ねる
 void changeTable(hal::Picture p);
-void lightStation(hal::Picture p) {
+void drawOver(const Page& p);
+void lightStation(const Page& shown) {
+    const hal::Picture p = shown.picture;
+    if (taleIndex >= 4) drawOver(shown);
     if (taleIndex == 3) changeTable(p);
     auto done = [](int i) { return taleIndex == 2 && trialDone(i); };
     if (p == hal::Picture::Gate && done(0)) addLight(kGateLampX, kGateLampY - picturePan(p), 46, rgb(90, 255, 140), 0.9f);
@@ -1516,6 +1530,8 @@ void changeTable(hal::Picture p) {
     if (p == hal::Picture::Harbor && trialDone(4)) drawDoor(1, -picturePan(p), 0);
 }
 
+#include "dark_play.h"
+
 bool playTrial(uint32_t dt) {
     switch (trial().play) {
         case Play::Kite: return playKite(dt);
@@ -1539,6 +1555,26 @@ bool playTrial(uint32_t dt) {
         case Play::Bow: return playBow(dt);
         case Play::Hush: return playHush(dt);
         case Play::Knock: return playKnock(dt);
+        case Play::Level: return playLevel(dt);
+        case Play::Erase: return playErase(dt);
+        case Play::Lens: return playLens(dt);
+        case Play::Object: return playObject(dt);
+        case Play::Out: return playOut(dt);
+        case Play::Seat: return playSeat(dt);
+        case Play::Hide: return playHide(dt);
+        case Play::Eaves: return playEaves(dt);
+        case Play::Chorus: return playChorus(dt);
+        case Play::Parting: return playParting(dt);
+        case Play::Shine: return playShine(dt);
+        case Play::Latch: return playLatch(dt);
+        case Play::Push: return playPush(dt);
+        case Play::Freeze: return playFreeze(dt);
+        case Play::Dodge: return playDodge(dt);
+        case Play::Carry: return playCarry(dt);
+        case Play::Fade: return playFade(dt);
+        case Play::Breath: return playBreath(dt);
+        case Play::Apart: return playApart(dt);
+        case Play::Absent: return playAbsent(dt);
     }
     return false;
 }
@@ -1566,6 +1602,7 @@ void enterTrial() {
     stage = 0;
     stageAt = hal::now();
     yaw = 0;
+    memset(rubbed, 0, sizeof(rubbed));
     openSense();
 }
 void openTrial(int i) {
@@ -1582,7 +1619,8 @@ void advance() {
     }
     if (next < 0) {
         bool clock = taleIndex == 1;  // 途中で時計が０時に変わる
-        talk(s.ending, clock ? midnight::kMidnightPage : s.endings, clock ? Then::Change : Then::Card);
+        talk(s.ending, clock ? midnight::kMidnightPage : s.endings,
+             clock ? Then::Change : taleIndex == kLights ? Then::Choice : taleIndex == kLoudness ? Then::Record : Then::Card);
     } else if (next < s.shelf) {
         if (done == 2 && !(extraBits & kWondered)) {
             setExtra(extraBits | kWondered);
@@ -1595,7 +1633,7 @@ void advance() {
     }
 }
 void solveTrial() {
-    setExtra(extraBits | 1u << (taleShift(taleIndex) + trialIndex));
+    setExtra(extraBits | uint64_t(1) << (taleShift(taleIndex) + trialIndex));
     hal::log("solved %d", trialIndex);
     if (trial().play == Play::Reply) advance();
     else moveTo(At::Solved);
@@ -1603,11 +1641,13 @@ void solveTrial() {
 void startTale(int i, bool fresh) {
     taleIndex = i;
     asking = -1;
+    menuPage = i / 4;
+    trialIndex = 0;
     if (fresh) setExtra(extraBits & ~taleMask(i) & ~(i == 0 ? kWondered : 0));
     at = At::Talk;
     go(Scene::Tale);
     if (extraBits & taleMask(i)) advance();
-    else talk(tale().opening, tale().openings, Then::Advance);
+    else talk(i == kLights && (extraBits & kNoted) ? lights::kOpeningAgain : tale().opening, tale().openings, Then::Advance);  // 記録した人には、判定機が気づく
 }
 
 constexpr Rect kClueButton = {156, 8, 44, 32}, kBulbButton = {208, 8, 44, 32}, kTouchButton = {70, 46, 180, 28};
@@ -1657,9 +1697,12 @@ void tickTrial() {
     const Play p = trial().play;
     bool unable = darkRoom() || (p == Play::Gate && !sense.nfc && !stage) ||
                   ((p == Play::Signal || p == Play::Tide) && (!sense.camera || eye.dark) && stage < 3 && now - atSince > 2500);
-    bool offer = trial().befores && !byTouch && (hintsSeen >= 2 || unable);
+    unable = unable || (usesCamera(p) && (!sense.camera || eye.dark) && !stage && now - atSince > 2500);
+    const bool screenOnly = p == Play::Erase || p == Play::Push;  // 初めから、画面だけで解く
+    bool offer = trial().befores && !byTouch && !screenOnly && (hintsSeen >= 2 || unable);
     Rect touchButton = kTouchButton;
-    if (trial().play == Play::Eclipse) touchButton.y = 196;  // 太陽に重ねない
+    if (p == Play::Eclipse || p == Play::Out) touchButton.y = 196;  // 太陽や灯りに重ねない
+    if (p == Play::Seat) touchButton.y = 150;
     if (offer) drawButton(touchButton, p == Play::Line ? station::kOneByOne : extra::kByTouch, kFontUiS);
     if (byTouch) {
         g->setFont(kFontUiS);
@@ -1731,6 +1774,40 @@ void drawTitleCard() {
     centered((std::string("Story by ") + tale().author).c_str(), 208);
 }
 
+// 影のある物語の終わり
+void drawDarkCard(uint32_t t) {
+    static int knocks;
+    if (taleIndex == kLights) {
+        drawPicture(hal::Picture::Town);
+        shade(160, 80);
+        shade(176, 64);
+        shade(184, 50);
+        if (t > 2000) drawTitleCard();
+        taleLed(dim(rgb(255, 190, 60), std::max(0.0f, 1 - t / 7000.0f) * 0.6f));
+    } else if (taleIndex == kVillage) {  // 最後の文だけが残り、灯りがゆっくり消える
+        g->fillScreen(rgb(0, 0, 0));
+        const Page& last = tale().ending[tale().endings - 1];
+        g->setFont(kFontM);
+        g->setTextColor(rgb(196, 190, 176));
+        drawWrapped(last.text, 22, 62, 276, 30, 1000);
+        if (t > 6000) drawTitleCard();
+        taleLed(dim(kDullGold, std::max(0.0f, 1 - t / 7500.0f)));
+    } else if (taleIndex == kDoorway) {  // 真っ暗な中で、コン、コン
+        g->fillScreen(rgb(0, 0, 0));
+        if (t < 200) knocks = 0;
+        if (knocks < 2 && t > 1300 + knocks * 520u) {
+            hal::tone(104, 70);
+            ++knocks;
+        }
+        if (t > 4500) drawTitleCard();
+        taleLed(0);
+    } else {
+        drawTwoRecords(36, 110);
+        if (t > 2500) drawTitleCard();
+        taleLed(dim(rgb(190, 190, 180), std::max(0.0f, 1 - t / 7000.0f) * 0.4f));
+    }
+}
+
 void tickCard() {
     uint32_t t = hal::now() - atSince;
     if (taleIndex == 0) {
@@ -1745,6 +1822,8 @@ void tickCard() {
             drawTitleCard();
         }
         taleLed(dim(rgb(90, 140, 220), std::min(1.0f, t / 4000.0f) * 0.6f));
+    } else if (taleIndex >= 4) {
+        drawDarkCard(t);
     } else {  // 音を鳴らさず、静かに終わる
         drawPicture(taleIndex == 1 ? hal::Picture::CitySleep : taleIndex == 2 ? hal::Picture::StationClear : hal::Picture::Breakfast);
         shade(160, 80);
@@ -1768,16 +1847,71 @@ void tickChange() {
     if (t > 5200) talk(tale().ending + midnight::kMidnightPage, tale().endings - midnight::kMidnightPage, Then::Card);
 }
 
+// 体を手で持つ仕掛け
+bool heldPlay(Play p) {
+    return p == Play::Whale || p == Play::Star || p == Play::Road || p == Play::Bow || p == Play::Level || p == Play::Eaves ||
+           p == Play::Carry || p == Play::Breath;
+}
+void enterRecord() {
+    moveTo(At::Record);
+    startRecord();
+}
+// 影のある物語では、明るい音を鳴らさない。低い音を1つだけか、無音
+void darkSolved() {
+    switch (trial().play) {
+        case Play::Level: case Play::Erase: case Play::Lens: case Play::Object: hal::tone(196, 140); break;  // 判を押す
+        case Play::Hide: case Play::Eaves: hal::tone(165, 160); break;
+        case Play::Shine: hal::tone(988, 420); break;    // モニターが目を覚ます
+        case Play::Latch: hal::tone(1760, 30); break;    // カチリ
+        case Play::Carry: case Play::Apart: hal::tone(147, 300); break;
+        default: break;
+    }
+}
+// 規則にない操作を記録するか。どちらを選んでも、正しいとも間違いとも言わない
+constexpr uint32_t kDarkGlow = rgb(18, 22, 28);  // 灯りを消した部屋での、判定機の画面の光
+void tickChoice() {
+    constexpr Rect kYes = {14, 178, 142, 38}, kNo = {164, 178, 142, 38};
+    drawPicture(hal::Picture::Office, 240);
+    drawDarkOffice(0, 240);
+    const Page& last = tale().ending[tale().endings - 1];
+    g->fillRect(0, 60, 320, 104, kPanel);
+    g->setFont(kFontM);
+    g->setTextColor(kText);
+    drawWrapped(last.text, 14, 74, 294, lineHeight(), 1000);
+    drawButton(kYes, lights::kRecord);
+    drawButton(kNo, lights::kNoRecord);
+    taleLed(kDarkGlow);
+    if (hal::now() - atSince < 300) return;
+    bool yes = pressed(kYes), no = pressed(kNo);
+    if (!yes && !no) return;
+    hal::tone(yes ? 196 : 131, 140);
+    setExtra(yes ? extraBits | kNoted : extraBits & ~kNoted);
+    if (yes) talk(lights::kNoted, extra::count(lights::kNoted), Then::Card);
+    else talk(lights::kUnnoted, extra::count(lights::kUnnoted), Then::Card);
+}
+
 void tickTale() {
     switch (at) {
         case At::Talk: {
             Pic pic = talkPages[page].picture;
             bool guide = !strcmp(talkPages[page].who, tale().guide);
+            hushed = taleIndex == kVillage && then == Then::Card && page + 1 == size_t(talks);  // 十二戸は、音を鳴らさずに終わる
             bool over = dialog(talkPages, talks);
+            hushed = false;
             if (pic == Pic::City || pic == Pic::CitySleep) drawClock(pic == Pic::City ? "23:59" : "00:00");
             if (taleIndex == 1 && at == At::Talk) {  // ヨハは黄色くゆっくり、市時計は白く規則正しく光る
                 uint32_t now = hal::now();
                 taleLed(guide ? dim(rgb(200, 150, 30), 0.35f + 0.3f * sinf(now / 700.0f)) : now / 500 % 2 ? rgb(80, 80, 80) : 0);
+            } else if (taleIndex >= 4) {
+                const char* who = talkPages[page].who;
+                static const Page* shown;
+                if (shown != &talkPages[page] && at == At::Talk) {  // モニターの「ピッ」
+                    shown = &talkPages[page];
+                    if (taleIndex == kDoorway && !strcmp(who, extra::kMonitor)) hal::tone(1319, 60);
+                }
+                constexpr uint32_t kGlow[] = {rgb(60, 44, 12), rgb(50, 38, 14), rgb(20, 34, 48), rgb(34, 38, 42)};
+                bool lit = taleIndex == kDoorway ? *who : taleIndex == kLoudness ? !strcmp(who, extra::kScreen) : guide;
+                taleLed(!lit ? 0 : taleIndex == kLights && trialDone(4) ? kDarkGlow : kGlow[taleIndex - 4]);
             } else {
                 taleLed(guide ? rgb(60, 40, 16) : 0);
             }
@@ -1787,6 +1921,8 @@ void tickTale() {
                 case Then::Trial: enterTrial(); break;
                 case Then::Change: moveTo(At::Change); break;
                 case Then::Card: moveTo(At::Card); break;
+                case Then::Choice: moveTo(At::Choice); break;
+                case Then::Record: enterRecord(); break;
             }
             break;
         }
@@ -1800,51 +1936,84 @@ void tickTale() {
             uint32_t t = hal::now() - atSince;
             if (page == 0) {
                 page = 1;
-                play(kSolved);
+                if (taleIndex < 4) play(kSolved);
+                else darkSolved();
             }
-            tickTune();
-            taleLed(dim(rgb(255, 200, 90), 1 - t / 1300.0f));
+            if (taleIndex < 4) tickTune();
+            constexpr uint32_t kGlow[] = {rgb(255, 200, 90), rgb(255, 200, 90), rgb(255, 200, 90), rgb(255, 200, 90),
+                                          rgb(255, 190, 60), kDullGold, kPaleGlow, rgb(190, 190, 176)};
+            taleLed(trial().play == Play::Dodge ? rgb(200, 0, 0) : dim(kGlow[taleIndex], 1 - t / 1300.0f));
             if (t < 1300) break;
             // 体を持って回す仕掛けの後は、首がずれていれば正面に戻す
-            Play p = trial().play;
-            if (p == Play::Whale || p == Play::Star || p == Play::Road || p == Play::Bow) homeCheck = true;
+            if (heldPlay(trial().play)) homeCheck = true;
             talk(trial().after, trial().afters, Then::Advance);
             break;
         }
         case At::Change: tickChange(); break;
         case At::Card: tickCard(); break;
+        case At::Choice: tickChoice(); break;
+        case At::Record:
+            if (tickRecord()) talk(loudness::kLast, extra::count(loudness::kLast), Then::Card);
+            break;
     }
 }
 // 体を手で持つ仕掛けの途中か。その間は、首を動かさず、支える指で早送りもしない
 bool taleHeld() {
     if (cur != Scene::Tale || (at != At::Trial && at != At::Solved)) return false;
     Play p = trial().play;
-    return at == At::Solved || (!byTouch && (p == Play::Whale || p == Play::Star || p == Play::Road || p == Play::Bow));
+    return heldPlay(p) ? at == At::Solved || !byTouch : at == At::Solved;
 }
 
 // ---------------------------------------------------------------- 物語を選ぶ画面
-void drawThumb(hal::Picture p, int x, int y, int w, int h) {
-    const auto* s = reinterpret_cast<const uint16_t*>(openPicture(p));
-    if (!s) return;
-    for (int j = 0; j < h; ++j) {
-        auto* c = reinterpret_cast<uint16_t*>(row(y + j)) + x;
-        const uint16_t* from = s + j * 320 / w * 320;
-        for (int i = 0; i < w; ++i) c[i] = from[i * 320 / w];
+// 物語の表紙を縮めたもの。絵を開いている間は指に気づけないので、縮めた絵を全部とっておき、開くのは1コマに1枚だけにする
+constexpr int kThumbW = 71, kThumbH = 40;
+void drawThumb(int i, int x, int y, bool& opened) {
+    static LGFX_Sprite* kept;
+    static bool ready[extra::kTaleCount];
+    if (!kept) {
+        kept = new LGFX_Sprite;
+        kept->setColorDepth(16);
+        kept->setPsram(true);
+        kept->createSprite(kThumbW, kThumbH * extra::kTaleCount);
     }
+    auto* to = static_cast<uint16_t*>(kept->getBuffer());
+    if (!to) return;
+    to += i * kThumbW * kThumbH;
+    if (!ready[i] && !opened) {
+        opened = true;
+        const auto* from = reinterpret_cast<const uint16_t*>(openPicture(extra::kTales[i].cover));
+        if (!from) return;
+        for (int j = 0; j < kThumbW * kThumbH; ++j) to[j] = from[j / kThumbW * 320 / kThumbW * 320 + j % kThumbW * 320 / kThumbW];
+        ready[i] = true;
+    }
+    if (!ready[i]) return;
+    for (int j = 0; j < kThumbH; ++j) memcpy(row(y + j) + x * 2, to + j * kThumbW, kThumbW * 2);
 }
 void tickExtras() {
     g->fillScreen(kUiBg);
     g->setFont(kFontUiS);
     g->setTextColor(kText);
     g->setTextDatum(textdatum_t::top_center);
-    g->drawString(extra::kMenuHelp, 190, 16);
+    g->drawString(extra::kMenuHelp, 164, 16);
     g->setTextDatum(textdatum_t::top_left);
     drawBack();
-    for (int i = 0; i < extra::kTaleCount; ++i) {
+    constexpr int kPerPage = 4, kPages = (extra::kTaleCount + kPerPage - 1) / kPerPage;
+    constexpr Rect kTurn = {258, 8, 54, 32};  // 次の4つ
+    drawBack(kTurn, "");
+    g->setFont(kFontUiS);
+    g->setTextColor(kText);
+    g->drawString((std::to_string(menuPage + 1) + "/" + std::to_string(kPages)).c_str(), kTurn.x + 8, 16);
+    g->fillTriangle(298, 18, 298, 30, 305, 24, kGold);
+    if (asking < 0 && pressed(kTurn)) {
+        menuPage = (menuPage + 1) % kPages;
+        return;
+    }
+    bool opened = false;
+    for (int i = menuPage * kPerPage; i < std::min(extra::kTaleCount, (menuPage + 1) * kPerPage); ++i) {
         const Tale& s = extra::kTales[i];
-        const Rect r = {8, 44 + i * 49, 304, 46};
+        const Rect r = {8, 44 + i % kPerPage * 49, 304, 46};
         g->fillRoundRect(r.x, r.y, r.w, r.h, 6, rgb(34, 38, 48));
-        drawThumb(s.cover, r.x + 3, r.y + 3, 71, 40);
+        drawThumb(i, r.x + 3, r.y + 3, opened);
         g->setFont(kFontUiS);
         if (extraBits & taleCleared(i)) {  // 読み終えた印は、絵の隅に
             int w = g->textWidth(extra::kCleared) + 8;
@@ -1862,7 +2031,6 @@ void tickExtras() {
         if (!spaced() && g->textWidth(title.c_str()) > kTitleW) std::replace(title.begin(), title.end(), ' ', '\n');
         drawWrapped(title.c_str(), r.x + 81, r.y + 4, kTitleW, 19, 1000);
         if (asking < 0 && pressed(r)) {
-            hal::tone(700, 25);
             if (extraBits & taleMask(i)) {
                 asking = i;
                 pageAt = hal::now();
@@ -1892,7 +2060,8 @@ void skipTale() {
         case At::Talk:
             if (then == Then::Trial) enterTrial();
             else if (then == Then::Advance) advance();
-            else moveTo(then == Then::Change ? At::Change : At::Card);
+            else if (then == Then::Record) enterRecord();
+            else moveTo(then == Then::Change ? At::Change : then == Then::Choice ? At::Choice : At::Card);
             break;
         case At::Shelf:
             for (int i = 0; i < tale().shelf; ++i) {
@@ -1904,6 +2073,11 @@ void skipTale() {
             break;
         case At::Trial: solveTrial(); break;
         case At::Change: talk(tale().ending + midnight::kMidnightPage, tale().endings - midnight::kMidnightPage, Then::Card); break;
+        case At::Choice: talk(lights::kUnnoted, extra::count(lights::kUnnoted), Then::Card); break;
+        case At::Record:
+            closeSense();
+            talk(loudness::kLast, extra::count(loudness::kLast), Then::Card);
+            break;
         default: break;
     }
 }

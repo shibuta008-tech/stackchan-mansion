@@ -14,7 +14,7 @@ struct Face {
 };
 constexpr Face kFontS = {&fonts::lgfxJapanMinchoP_16, &kFontZh16, &kFontTw16, &kFontKo16};
 constexpr Face kFontM = {&fonts::lgfxJapanMinchoP_20, &kFontZh24, &kFontTw24, &kFontKo24};
-constexpr Face kFontL = {&fonts::lgfxJapanMinchoP_32, &fonts::lgfxJapanMinchoP_32, &fonts::lgfxJapanMinchoP_32, &kFontKo24};  // 題字だけ。簡体字を選んでも、題字は繁体字にしてある
+constexpr Face kFontL = {&fonts::lgfxJapanMinchoP_32, &kFontZh24, &fonts::lgfxJapanMinchoP_32, &kFontKo24};  // 題字だけ。明朝体には簡体字の「馆」と「遗」が無い
 constexpr Face kFontUi = {&fonts::lgfxJapanGothicP_20, &kFontZh16, &kFontTw16, &kFontKo16};
 constexpr Face kFontUiS = {&fonts::lgfxJapanGothicP_16, &kFontZh16, &kFontTw16, &kFontKo16};
 constexpr Face kFontUiL = {&fonts::lgfxJapanGothicP_24, &kFontZh24, &kFontTw24, &kFontKo24};

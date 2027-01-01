@@ -25,10 +25,13 @@ enum class Scene {
     // タイトルと書斎の右上の歯車で開く。言語の切り替えと、書斎から開いたときはヒントのボタンがある
     Settings,
     // 本編を終えると遊べる、AI が書いた物語。選ぶ画面（Extras）と、物語の中（Tale。進み方は extra_play.h）
-    Extras, Tale
+    Extras, Tale,
+    // 電源を入れたときに流す短い動画
+    Opening
 };
 
 void begin(LGFX_Sprite* canvas);
+void playOpening();  // begin の後に呼ぶと、タイトルの前に動画を流す
 void tick();  // 毎ループ呼ぶ
 
 // テスト用
@@ -42,6 +45,7 @@ bool introducing();  // 初めて選んだ品の解説を出しているか
 void ball(float& x, float& y);      // 迷路の球の位置（マス単位）
 const char* mazeRow(int row);  // 奇数の行と列がマス、偶数が壁の線
 
+bool clueOpen();      // 手がかりかヒントを読んでいるところ
 int talePart();       // 物語のどこにいるか。0=会話 1=棚 2=仕掛け 3=解けたところ 4=時計が変わるところ 5=題名
 int taleTrial();      // いまの仕掛けの番号
 

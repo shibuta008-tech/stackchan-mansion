@@ -14,6 +14,7 @@ void setup() {
         while (true) delay(1000);
     }
     game::begin(&canvas);
+    game::playOpening();
 }
 
 void loop() {
