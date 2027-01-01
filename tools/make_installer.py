@@ -46,6 +46,11 @@ for name, at in (("bootloader.bin", 0), ("partitions.bin", 0x8000), ("boot_app0.
     if f'"firmware/{name}", address: {at:#x} ' not in (out / "install.js").read_text(encoding="utf-8"):
         sys.exit(f"{name} の場所が install.js と合いません")
 
+# 配るものに、ビルドした人のフォルダ名（ユーザー名を含む）が残っていないか
+for f in out.rglob("*"):
+    if f.is_file() and str(Path.home()).encode() in f.read_bytes():
+        sys.exit(f"{f} に {Path.home()} が入っています。platformio.ini の build_flags を確かめてください")
+
 commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 (out / "firmware/version.json").write_text(json.dumps({"date": date.today().isoformat(), "commit": commit}))
 size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
