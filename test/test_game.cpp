@@ -1,0 +1,2637 @@
+// 仮想の StackChan で最初から最後まで遊ぶテスト。画面も PNG に保存する。
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <functional>
+#include <string>
+#include <utility>
+
+#include "../src/fonts.h"
+#include <vector>
+
+#include "../src/config.h"
+#include "../src/extra.h"
+#include "../src/game.h"
+#include "../src/hal.h"
+#include "../src/rooms.h"
+#include "../src/story.h"
+#include "../src/tonegen.h"
+#include "hal_sim.h"
+
+using game::Scene;
+using sim::w;
+
+static LGFX_Sprite canvas;
+static std::string shotDir;
+static int failures = 0;
+
+#define CHECK(cond)                                              \
+    do {                                                         \
+        if (!(cond)) {                                           \
+            printf("  FAIL %s:%d  %s (scene=%d)\n", __FILE__, __LINE__, #cond, int(game::scene())); \
+            ++failures;                                          \
+        }                                                        \
+    } while (0)
+
+static void step(uint32_t ms) {
+    for (uint32_t t = 0; t < ms; t += 20) {
+        sim::advance(20);
+        hal::update();
+        game::tick();
+    }
+}
+static void tap(int x, int y) {
+    w.touching = true;
+    w.x = x;
+    w.y = y;
+    step(60);
+    w.touching = false;
+    step(60);
+}
+static void drag(int from, int to, uint32_t hold = 300) {  // 指で動かし、止めてから離す
+    w.touching = true;
+    w.x = 150;
+    w.y = from;
+    step(20);
+    for (int i = 1; i <= 10; ++i) {
+        w.y = from + (to - from) * i / 10;
+        step(20);
+    }
+    step(hold);
+    w.touching = false;
+    step(60);
+}
+static void openHints() {  // 書斎の歯車から
+    tap(292, 24);
+    CHECK(game::scene() == Scene::Settings);
+    tap(160, 205);
+    CHECK(game::scene() == Scene::Hint);
+}
+static void closeHints() {
+    tap(40, 24);
+    CHECK(game::scene() == Scene::Settings);
+    tap(40, 24);
+}
+static void openSensor(ui::Part part) {  // 一覧の先頭から送って開く
+    for (int i = 0; i < 5; ++i) drag(60, 230);
+    int y = 73 + int(part) * 54;
+    for (; y > 210; y -= 150) drag(220, 70);
+    if (int(part) >= int(std::size(ui::kSensors)) - 3) y = 240 - 8 - 23 - (int(std::size(ui::kSensors)) - 1 - int(part)) * 54;  // 終わりで止まる
+    tap(150, y);
+}
+static void shot(const char* name) {
+    if (shotDir.empty()) return;
+    size_t len = 0;
+    void* png = canvas.createPng(&len, 0, 0, 320, 240);
+    if (FILE* f = fopen((shotDir + "/" + name + ".png").c_str(), "wb")) {
+        fwrite(png, 1, len, f);
+        fclose(f);
+    }
+    free(png);
+}
+static void knock(int n) {
+    for (int i = 0; i < n; ++i) {
+        w.head = 2;
+        step(120);
+        w.head = 0;
+        step(300);
+    }
+}
+static bool atStudy() {
+    Scene s = game::scene();
+    return s == Scene::Study || s == Scene::Desk || s == Scene::Shelf;
+}
+static void readAll(Scene s) {
+    for (int i = 0; i < 12 && game::scene() == s; ++i) {
+        step(4000);
+        tap(200, 200);
+    }
+}
+static void setDials(const uint8_t* want) {
+    // 上矢印だけで目的の絵まで回す。開始位置は game.cpp と同じ規則
+    static uint8_t now[5];
+    static bool fresh = true;
+    if (want == nullptr) {
+        fresh = true;
+        return;
+    }
+    for (int i = 0; i < 5; ++i) {
+        if (fresh) now[i] = (config::kAnswer[i] + 3 + i) % 10;
+        while (now[i] != want[i]) {
+            tap(36 + i * 62, 60);
+            now[i] = (now[i] + 1) % 10;
+        }
+    }
+    fresh = false;
+}
+
+static void toIntercom() {
+    CHECK(game::scene() == Scene::Title);
+    step(700);
+    shot("01_title");
+    tap(200, 200);
+    CHECK(game::scene() == Scene::Prologue);
+    step(4000);
+    shot("02_prologue");
+    tap(200, 200);
+    step(4000);
+    tap(200, 200);
+    step(4000);
+    shot("02_prologue_last");
+    readAll(Scene::Prologue);
+    CHECK(game::scene() == Scene::Gate);
+    step(100);
+    shot("03_gate");
+    tap(20, 220);  // ボタンの外では鳴らない
+    CHECK(game::scene() == Scene::Gate);
+    tap(160, 158);
+    CHECK(game::scene() == Scene::Calling);
+    step(300);
+    shot("03_calling");
+    step(2300);
+    CHECK(game::scene() == Scene::Intercom);
+    step(1000);
+    shot("04_who");
+}
+
+// 名乗って Answer まで進む。マイクが壊れているときは 30 秒後のボタンを使う
+static void sayName() {
+    step(2400);
+    if (w.micBroken) {
+        w.sound = 900;  // 声を出しても届かない
+        step(14000);
+        CHECK(game::scene() == Scene::Intercom);
+        w.sound = 60;
+        step(1500);
+        shot("05_name_hint");
+        step(13000);
+        tap(160, 222);  // ボタンはまだ出ていないので反応しない
+        CHECK(game::scene() == Scene::Intercom);
+        step(2500);
+        shot("05_name_wbutton");
+        tap(160, 222);
+    } else {
+        step(5000);  // 黙っている間は待つ
+        CHECK(game::scene() == Scene::Intercom);
+        w.sound = 900;
+        step(60);  // 一瞬の物音では進まない
+        w.sound = 60;
+        step(3000);
+        CHECK(game::scene() == Scene::Intercom);
+        w.sound = 900;
+        step(700);
+        shot("05_name");
+        w.sound = 60;
+        step(3000);
+    }
+    CHECK(game::scene() == Scene::Answer);
+}
+
+static void toStudy() {
+    sayName();
+    step(4000);
+    shot((std::string("06_answer_") + (game::cameraWorks() ? "cam" : "x") + (game::micWorks() ? "mic" : "x")).c_str());
+    readAll(Scene::Answer);
+    CHECK(game::scene() == Scene::Request);
+    step(3000);
+    shot("07_request");
+    tap(200, 200);
+    step(3000);
+    tap(200, 200);
+    step(4500);
+    shot("08_request_last");
+    readAll(Scene::Request);
+    CHECK(game::scene() == Scene::Memo);
+    step(600);
+    while (w.now / 400 % 2 == 0) step(20);  // 点滅する下三角が出ているとき
+    step(40);
+    shot("09_memo");
+    tap(200, 200);
+    CHECK(game::scene() == Scene::Plea);
+    step(4000);
+    shot("10_plea");
+    readAll(Scene::Plea);
+    CHECK(game::scene() == Scene::StudyIntro);
+    readAll(Scene::StudyIntro);
+    CHECK(atStudy());
+    step(100);
+    shot("30_study");
+}
+
+// 初めて操作するときの起動画面
+static void boot() {
+    CHECK(game::scene() == Scene::Boot);
+    step(900);
+    shot("12_boot_1");
+    step(850);
+    shot("12_boot_2");
+    CHECK(game::scene() == Scene::Boot);
+    step(300);
+}
+static void stroke() {
+    CHECK(game::scene() == Scene::Stroke);
+    w.head = 7;  // 手を置いただけ
+    step(500);
+    CHECK(game::scene() == Scene::Stroke);
+    w.head = 0;
+    step(2500);
+    for (int m : {1, 3, 2, 6, 4, 0}) {
+        w.head = m;
+        step(100);
+        if (m == 2) shot("15_stroke");
+    }
+    CHECK(game::scene() == Scene::Stroke);
+    step(1600);
+}
+static void wave() {
+    CHECK(game::scene() == Scene::Wave);
+    step(3000);
+    CHECK(game::scene() == Scene::Wave);  // 動かなければ反応しない
+    shot("13_wave");
+    w.waving = true;
+    step(200);
+    shot("13_wave_moving");
+    step(800);
+    CHECK(game::scene() == Scene::Wave);
+    shot("13_wave_ok");
+    step(1500);
+    w.waving = false;
+}
+static void white() {
+    CHECK(game::scene() == Scene::White && w.autoColor);
+    w.show = 0;
+    step(1500);
+    shot("14_white");
+    w.show = 8;             // 手のひらでは進まない
+    step(3000);
+    CHECK(game::scene() == Scene::White && w.autoColor);
+    w.show = 1;
+    step(200);
+    CHECK(game::scene() == Scene::White);
+    step(300);
+    shot("14_white_ok");
+    CHECK(!w.autoColor);    // 白に合わせて、色の補正を固定する
+    step(1500);
+    w.show = 0;
+}
+static void clap() {
+    CHECK(game::scene() == Scene::Clap);
+    step(2000);
+    shot("14_clap");
+    for (int i = 0; i < 2; ++i) {
+        w.sound = 6000;
+        step(60);
+        w.sound = 60;
+        step(400);
+        CHECK(game::scene() == Scene::Clap);
+        if (i == 0) shot("14_clap_one");
+    }
+    step(1600);
+}
+
+static void pose(float x, float y, float z) {
+    w.ax = x;
+    w.ay = y;
+    w.az = z;
+}
+static void upright() { pose(0.02f, sinf(1.4f), cosf(1.4f)); }
+// 書斎の品。どの画面のどこにあるかは src/rooms.h から探す
+static const Scene kItemScene[] = {Scene::Tape, Scene::Toy, Scene::Note, Scene::Tarot, Scene::Drawer, Scene::Safe, Scene::Glasses, Scene::Book};
+static void tapSpot(Scene in, Scene to) {
+    for (auto& r : kRooms) {
+        for (auto& s : r.spots) {
+            if (r.scene == in && s.label && s.to == to) return tap(s.x + s.w / 2, s.y + s.h / 2);
+        }
+    }
+    CHECK(false);
+}
+static Scene roomOf(Scene to) {
+    for (auto& r : kRooms) {
+        for (auto& s : r.spots) {
+            if (s.label && s.to == to) return r.scene;
+        }
+    }
+    return Scene::Study;
+}
+// 初めて選んだときの解説を閉じる。木箱と引き出しの解説は、その画面のボタンと一緒に出たままになる
+static void readIntro() {
+    Scene s = game::scene();
+    if (!game::introducing() || s == Scene::Toy || s == Scene::Drawer) return;
+    step(100);
+    shot(("30_intro_" + std::to_string(int(s))).c_str());
+    tap(200, 220);
+    CHECK(!game::introducing() && game::scene() == s);
+}
+static void enterRoom(Scene r) {
+    CHECK(atStudy());
+    if (game::scene() == r) return;
+    if (game::scene() != Scene::Study) tap(40, 24);
+    CHECK(game::scene() == Scene::Study);
+    if (r != Scene::Study) tapSpot(Scene::Study, r);
+    CHECK(game::scene() == r);
+    readIntro();
+}
+static void tapItem(int i) {
+    enterRoom(roomOf(kItemScene[i]));
+    tapSpot(game::scene(), kItemScene[i]);
+    readIntro();
+}
+static void item(int i, Scene want) {
+    tapItem(i);
+    CHECK(game::scene() == want);
+}
+static void closeClue(int index, const char* name, bool byBack = false) {
+    CHECK(game::scene() == Scene::Clue);
+    CHECK(game::hasClue(index));
+    step(200);
+    tap(160, 120);  // 読む前に閉じない
+    CHECK(game::scene() == Scene::Clue);
+    if (index == 0) {  // 演出の途中
+        step(300);
+        shot("58_reveal_1face");
+        step(1000);
+        CHECK(w.led);
+        shot("58_reveal_2gather");
+        step(720);
+        shot("58_reveal_3burst");
+        step(200);
+        shot("58_reveal_4grow");
+    }
+    step(4000);
+    CHECK(!w.led);
+    if (name) shot(name);
+    upright();
+    step(100);
+    if (index == 1) {  // 寝言の後は、触れても「戻る」を押しても、絵が浮かぶ
+        byBack ? tap(40, 24) : tap(160, 120);
+        CHECK(game::scene() == Scene::Clue);
+        step(1200);
+        CHECK(w.led);
+        tap(160, 120);  // 途中では閉じない
+        CHECK(game::scene() == Scene::Clue);
+        step(3500);
+        CHECK(!w.led);
+        shot("33_sleeptalk_eye");
+    }
+    tap(160, 120);
+    CHECK(atStudy());
+}
+
+// 初めて操作するときだけ、インターホンの結果に応じた認証が入る
+static void authenticate() {
+    boot();
+    if (game::cameraWorks()) wave();
+    if (game::micWorks()) clap();
+    if (!game::cameraWorks() && !game::micWorks()) stroke();
+    if (game::cameraWorks()) white();
+}
+
+static void openWithLyrics(const char* name);
+static bool eyesOpen();
+static bool songPlayed;  // 歌を聴くと、手帳のページが3つになる
+static void tape() {
+    item(0, Scene::Tape);
+    step(300);
+    shot("31_tape");
+    tap(272, 91);
+    CHECK(w.song);
+    tap(272, 91);  // 停止
+    CHECK(!w.song);
+    tap(272, 91);
+    tap(40, 24);  // 部屋に戻ると止まる
+    CHECK(!w.song && atStudy());
+    item(0, Scene::Tape);
+    tap(272, 91);
+    step(1500);
+    shot("31_tape_playing");
+    step(7500);
+    shot("31_tape_line2");
+    openWithLyrics("53_notebook_lyrics2");  // 途中まで聴いたとき
+    CHECK(!w.song);  // 手帳を開くと歌は止まる
+    tap(272, 91);
+    step(9000);
+    songPlayed = true;
+    step(36000);
+    shot("31_tape_line6");
+    CHECK(w.song);
+    step(8000);
+    shot("31_tape_end");  // 歌い終えると「再生」に戻る
+    openWithLyrics("53_notebook_lyrics6");
+    tap(200, 216);
+    authenticate();
+    CHECK(game::scene() == Scene::Operate);
+    pose(0.97f, 0.1f, 0.1f);
+    w.lux = 3;             // 横になって陰ができても、すぐには閉じない
+    step(3400);
+    CHECK(eyesOpen());     // 4秒までは開いている
+    w.lux = 380;
+    step(1500);
+    shot("32_sleeping");
+    CHECK(!eyesOpen());    // 閉じて、10秒まで寝息を立てる
+    step(3500);
+    CHECK(game::scene() == Scene::Operate);
+    CHECK(game::scene() == Scene::Operate);
+    pose(0.80f, 0.5f, 0.1f);  // 動かすと数え直し
+    step(9800);
+    CHECK(game::scene() == Scene::Operate);
+    step(400);
+    closeClue(1, "33_sleeptalk");
+    // 反対向きに寝かせても、文字は読める向きになる
+    tap(160, 220);
+    CHECK(game::scene() == Scene::Operate);
+    pose(-0.97f, 0.1f, 0.1f);
+    step(10200);
+    closeClue(1, "33_sleeptalk_left", true);
+}
+
+// 球の位置を見ながら、道順どおりに傾ける
+static void solveMaze() {
+    constexpr int W = 25, H = 15;  // 壁の線も1つと数える
+    int from[W * H], goal = -1;
+    std::fill(from, from + W * H, -1);
+    std::vector<int> queue = {W + 1};
+    from[W + 1] = W + 1;
+    for (size_t i = 0; i < queue.size(); ++i) {
+        int p = queue[i];
+        if (game::mazeRow(p / W)[p % W] == 'G') goal = p;
+        for (int d : {1, -1, W, -W}) {
+            if (game::mazeRow((p + d) / W)[(p + d) % W] == '#' || from[p + d] >= 0) continue;
+            from[p + d] = p;
+            queue.push_back(p + d);
+        }
+    }
+    CHECK(goal > 0);
+    std::vector<int> path;
+    for (int p = goal; p != W + 1; p = from[p]) path.insert(path.begin(), p);
+    printf("    迷路の道のり %d マス\n", int(path.size()) / 2);
+    float lx, ly;
+    game::ball(lx, ly);
+    int count = 0;
+    for (int p : path) {
+        for (int i = 0; i < 300 && game::scene() == Scene::Maze; ++i) {
+            float x, y;
+            game::ball(x, y);
+            float dx = p % W / 2.0f - x, dy = p / W / 2.0f - y;
+            if (fabsf(dx) < 0.12f && fabsf(dy) < 0.12f) break;
+            auto lean = [](float d, float v) { return std::min(0.4f, std::max(-0.4f, d * 0.5f - v * 1.5f)); };
+            float tx = lean(dx, x - lx), ty = lean(dy, y - ly);
+            pose(-tx, sinf(ty), cosf(ty));
+            lx = x;
+            ly = y;
+            step(20);
+        }
+        ++count;
+        if (count == 40) shot("36_maze");
+    }
+}
+
+// 指で線を描く。speed は1秒に進む点の数
+static void trace(std::vector<std::pair<float, float>> v, float speed = 400, bool lift = true) {
+    w.touching = true;
+    for (size_t i = 0; i + 1 < v.size(); ++i) {
+        float len = hypotf(v[i + 1].first - v[i].first, v[i + 1].second - v[i].second);
+        int n = std::max(1, int(len / (speed * 0.02f)));
+        for (int k = 0; k < n; ++k) {
+            w.x = int(v[i].first + (v[i + 1].first - v[i].first) * k / n);
+            w.y = int(v[i].second + (v[i + 1].second - v[i].second) * k / n);
+            step(20);
+        }
+    }
+    w.x = int(v.back().first);
+    w.y = int(v.back().second);
+    step(20);
+    if (lift) {
+        w.touching = false;
+        step(20);
+    }
+}
+static std::vector<std::pair<float, float>> polygon(int corners, int skip, float cx, float cy, float r, float turn = 0) {
+    std::vector<std::pair<float, float>> v;
+    for (int i = 0; i <= corners; ++i) {
+        float a = turn + i * skip * 2 * float(M_PI) / corners;
+        v.push_back({cx + r * sinf(a), cy - r * cosf(a)});
+    }
+    return v;
+}
+// 顔の画面から、星ではない形と星を描く
+static void drawStar() {
+    CHECK(game::scene() == Scene::Operate);
+    for (int corners : {3, 4, 5, 24}) {  // 三角、四角、五角形、丸
+        trace(polygon(corners, 1, 160, 120, 90));
+        step(1200);
+        CHECK(game::scene() == Scene::Operate);
+    }
+    tap(200, 120);  // 触れただけでは何も起きない
+    step(600);
+    CHECK(game::scene() == Scene::Operate);
+    auto star = polygon(5, 2, 160, 122, 100);
+    trace({star[0], star[1], star[2], star[3]});  // 描きかけ
+    step(1200);
+    CHECK(game::scene() == Scene::Operate);
+    // 左上の「戻る」の上から描き始めても、線を引けば戻らない。途中で一瞬指が離れてもよい
+    star = polygon(5, 2, 118, 112, 100, -0.82f);
+    CHECK(star[0].first < 78 && star[0].second < 44);
+    trace({star[0], star[1], star[2]});
+    step(100);
+    trace({star[2], star[3], star[4], star[5]});
+    CHECK(game::scene() == Scene::Operate);
+    shot("44_star_trail");
+    step(500);
+}
+
+static void maze() {
+    item(4, Scene::Drawer);
+    step(100);
+    shot("34_drawer_locked");
+    tap(160, 214);  // 鍵がなければ開かない
+    step(1500);
+    CHECK(game::scene() == Scene::Drawer);
+    tap(160, 218);
+    CHECK(game::scene() == Scene::Drawer);
+    tap(40, 24);
+    item(1, Scene::Toy);
+    step(100);
+    shot("35_toy");
+    tap(160, 216);
+    CHECK(game::scene() == Scene::Maze);
+    float bx, by;
+    step(3000);  // 立てたまま始めると、球は下へ転がる
+    game::ball(bx, by);
+    CHECK(by > 0.6f);
+    tap(40, 24);
+    pose(0.02f, -0.02f, 1);  // 画面を上に向けていれば動かない
+    item(1, Scene::Maze);    // 2回目は解説を通らない
+    step(3000);
+    tap(200, 150);  // 触れても水平は変わらない
+    game::ball(bx, by);
+    CHECK(bx == 0.5f && by == 0.5f && game::scene() == Scene::Maze);
+    w.touching = true;  // 支える指が右上に触れ続けても、早送りにならない
+    w.x = 310;
+    w.y = 10;
+    step(10000);
+    CHECK(game::scene() == Scene::Maze);
+    solveMaze();
+    upright();
+    CHECK(game::scene() == Scene::Key);
+    step(5000);  // 指を置いたまま次の場面へ移っても同じ
+    CHECK(game::scene() == Scene::Key);
+    w.touching = false;
+    step(60);
+    step(600);
+    shot("37_key");
+    tap(160, 120);
+    item(4, Scene::Drawer);
+    step(100);
+    shot("38_drawer_key");
+    tap(160, 214);
+    step(500);
+    shot("39_drawer_opening");
+    step(900);
+    shot("40_drawer_open");
+    CHECK(game::scene() == Scene::Drawer);
+    tap(160, 214);
+    CHECK(game::scene() == Scene::Letter);
+    step(100);
+    shot("41_letter");
+    tap(40, 24);
+    item(4, Scene::Letter);  // 一度開けたら、すぐに紙を読める
+    tap(160, 220);
+    drawStar();
+    closeClue(2, "45_clue3");
+    item(4, Scene::Letter);
+    tap(160, 220);
+    tap(40, 24);  // 描き終えた後も「戻る」が効く
+    CHECK(game::scene() == Scene::Letter);
+    tap(40, 24);
+}
+
+// 手を叩く（byHead なら頭に触れる）。when は、光り始めてからの時間に対して叩くかどうか
+static void play(uint32_t ms, std::function<bool(int)> when, bool byHead = false) {
+    // 休みの後に光ったときが、1周の始まり
+    uint32_t ledOnAt = 0, lastOn = w.now;
+    bool prev = w.led;
+    for (uint32_t t = 0; t < ms && game::scene() == Scene::Operate; t += 20) {
+        if (w.led && !prev) {
+            if (w.now - lastOn > 1050) ledOnAt = w.now;
+            lastOn = w.now;
+        }
+        prev = w.led;
+        bool on = ledOnAt && when(int(w.now - ledOnAt));
+        if (byHead) {
+            w.head = on ? 2 : 0;
+        } else {
+            w.sound = on ? 1500 : 60;
+        }
+        step(20);
+    }
+    w.head = 0;
+    w.sound = 60;
+}
+// 光に合わせて叩く。lag=遅れ、at=1周のうちの時刻
+static std::function<bool(int)> onBeat(int lag, std::vector<int> at = {0, 900, 1200}, int length = 60) {
+    return [=](int t) {
+        for (int b : at) {
+            if ((t - lag - b + 4 * config::kCycleMs) % config::kCycleMs < length) return true;
+        }
+        return false;
+    };
+}
+// 本体を deg 度回す（右が正）
+static void rotate(float deg, float speed = 120, uint32_t rest = 700) {
+    w.turn = deg > 0 ? speed : -speed;
+    step(uint32_t(fabsf(deg) / speed * 1000));
+    w.turn = 0;
+    step(rest);
+}
+static void safe() {
+    item(5, Scene::Safe);
+    step(100);
+    shot("56_safe");
+    tap(160, 220);
+    CHECK(game::scene() == Scene::Operate);
+    w.drift = 1.5f;
+    step(20000);  // 置いておくだけでは回ったことにならない
+    int before = w.tones;
+    rotate(30);
+    rotate(-30);
+    CHECK(w.tones == before);
+    rotate(90);
+    CHECK(w.tones == before + 1);  // 90度で1回鳴る
+    rotate(-180);
+    rotate(180);
+    CHECK(game::scene() == Scene::Operate);  // 左が1つ足りない
+    rotate(-360);
+    rotate(180);
+    CHECK(game::scene() == Scene::Operate);  // 左が1つ多い
+    rotate(90);    // 右を余分に回し、左右逆の正解にならないようにする
+    rotate(75);    // 角度が不正確で、途中で止まっても成立する
+    rotate(-100);
+    rotate(-85, 60);
+    rotate(-80);
+    rotate(95);
+    CHECK(game::scene() == Scene::Operate);  // 最後の右が1つ足りない
+    shot("57_turning");
+    rotate(85, 200, 100);
+    closeClue(0, "58_clue1");
+    CHECK(w.ruleViolations == 0);
+    w.drift = 0;
+}
+static void beats() {
+    item(2, Scene::Note);
+    step(100);
+    shot("46_note");
+    tap(160, 220);
+    CHECK(game::scene() == Scene::Operate);
+    step(12000);
+    CHECK(game::scene() == Scene::Operate);  // 黙っていれば何も起きない
+    CHECK(w.ruleViolations == 0);
+    play(12000, [](int) { return true; });  // 音が鳴り続けてもだめ
+    CHECK(game::scene() == Scene::Operate);
+    for (auto bad : std::vector<std::vector<int>>{
+             {0}, {0, 900}, {900, 1200}, {0, 600, 900}, {0, 600, 1200}, {0, 300, 1200}, {0, 900, 1200, 1500},
+             {0, 300, 600, 900, 1200}}) {
+        play(9600, onBeat(100, bad));  // リズムが違うとだめ
+        CHECK(game::scene() == Scene::Operate);
+        step(5000);
+    }
+    for (int every : {300, 400, 500, 600, 700, 900, 1200}) {  // 光と関係なく、同じ間隔で叩き続けてもだめ
+        play(12000, [every](int) { return w.now % every < 60; });
+        CHECK(game::scene() == Scene::Operate);
+        step(3000);
+    }
+    CHECK(game::scene() == Scene::Operate);
+    step(5000);
+    play(9000, onBeat(200, {0, 900, 1200}, w.micBroken ? 120 : 60), w.micBroken);  // 光を見てから叩く
+    CHECK(!w.led);
+    closeClue(3, "48_clue4");
+}
+
+static void tarot() {
+    item(3, Scene::Tarot);
+    step(100);
+    shot("49_tarot");
+    tap(160, 220);
+    w.lux = 6000;  // 立てたまま照らしてもだめ
+    step(3000);
+    CHECK(game::scene() == Scene::Operate);
+    w.lux = 380;
+    tap(40, 24);  // 戻ると元の画面
+    CHECK(game::scene() == Scene::Tarot);
+    tap(160, 220);
+    pose(0.05f, -0.97f, 0.1f);
+    step(3000);  // 逆さにしただけでもだめ
+    CHECK(game::scene() == Scene::Operate);
+    w.lux = 800;
+    step(300);
+    shot("50_light");
+    w.lux = 6000;
+    step(700);
+    w.lux = 380;
+    closeClue(4, "51_clue5");
+}
+
+// 手帳を開いて、両方のページを見て、元の画面に戻る
+static void openWithLyrics(const char* name) {
+    tap(38, 218);  // 歌を聴いた後は、歌詞のページから開く
+    CHECK(game::scene() == Scene::Notebook);
+    step(100);
+    shot(name);
+    tap(40, 24);
+    CHECK(game::scene() == Scene::Tape);
+}
+static void notebook(int y, const char* name) {
+    Scene from = game::scene();
+    tap(38, y);
+    CHECK(game::scene() == Scene::Notebook);
+    tap(110, 24);
+    step(100);
+    shot(songPlayed ? "53_notebook_memo3" : "53_notebook_memo");
+    tap(songPlayed ? 196 : 254, 24);
+    step(100);
+    shot(name);
+    tap(40, 24);
+    CHECK(game::scene() == from);
+}
+
+static void stroke2(std::vector<int> zones, uint32_t each = 80) {
+    for (int z : zones) {
+        w.head = z;
+        step(each);
+    }
+    w.head = 0;
+    step(500);
+}
+// カメラに赤と青を写して対応表を手に入れる
+static void glasses() {
+    item(7, Scene::Book);
+    step(100);
+    shot("65_book");
+    tap(40, 24);
+    item(6, Scene::Glasses);
+    step(100);
+    shot("65_glasses");
+    tap(160, 220);
+    CHECK(game::scene() == Scene::Operate && w.cameraOn);
+    step(500);
+    w.touching = true;      // 支える指が右上に触れ続けても、早送りにならない
+    w.x = 310;
+    w.y = 10;
+    step(5000);
+    w.touching = false;
+    CHECK(game::scene() == Scene::Operate && !game::hasChart());
+    for (int other : {1, 8, 2, 8}) {  // 白、手、赤だけ
+        w.show = other;
+        step(3000);
+        CHECK(game::scene() == Scene::Operate);
+    }
+    w.show = 0;
+    step(config::kColorWindowMs);     // 間が空いたら、赤からやり直し
+    w.show = 4;
+    step(3000);
+    CHECK(game::scene() == Scene::Operate);
+    w.show = 0;
+    step(500);
+    w.show = 2;
+    step(1200);
+    w.show = 0;
+    CHECK(game::scene() == Scene::Chart && game::hasChart() && !w.cameraOn);
+    step(3800);
+    shot("66_chart_appearing");
+    step(2000);
+    shot("66_chart");
+    tap(160, 120);
+    CHECK(atStudy());
+    ++w.remote;             // もうリモコンは効かず、カメラも使わない
+    tap(160, 220);
+    step(300);
+    ++w.remote;
+    w.show = 6;
+    step(3000);
+    w.show = 0;
+    CHECK(game::scene() == Scene::Operate && !w.cameraOn);
+    tap(40, 24);
+}
+
+// 暗くして頭を3回叩くと、ダイヤルが現れる
+// 目が開いているか。まばたきと区別するため、少しの間見続ける
+static bool eyesOpen() {
+    int tallest = 0;
+    for (int i = 0; i < 20; ++i) {
+        step(20);
+        int rows = 0;
+        for (int y = 78; y < 112; ++y) {
+            bool white = false;
+            for (int x = 80; x <= 100; ++x) white |= canvas.readPixel(x, y) == TFT_WHITE;
+            rows += white;
+        }
+        tallest = std::max(tallest, rows);
+    }
+    return tallest > 8;
+}
+static void openWindows() {
+    tap(160, 220);
+    if (game::scene() != Scene::Operate) authenticate();
+    CHECK(game::scene() == Scene::Operate);
+    knock(4);  // 明るいままでは開かない
+    CHECK(game::scene() == Scene::Operate);
+    CHECK(eyesOpen());
+    w.lux = 3;
+    step(1500);  // 暗くするだけでも開かない
+    CHECK(game::scene() == Scene::Operate);
+    CHECK(!eyesOpen());  // 暗いと目を閉じる
+    shot("54_dark");
+    w.lux = 380;
+    step(1000);
+    CHECK(eyesOpen());   // 明るくすると開く
+    w.lux = 3;
+    step(1500);
+    knock(2);
+    step(6000);  // 2回で時間切れ
+    CHECK(game::scene() == Scene::Operate);
+    w.head = 7;  // 手を置いただけでは数えない
+    step(3000);
+    w.head = 0;
+    step(100);
+    knock(2);
+    CHECK(game::scene() == Scene::Operate);
+    shot("54_knocking");
+    knock(1);
+    CHECK(game::scene() == Scene::Dials);
+    w.lux = 380;
+}
+
+// ダイヤルの後。写真、正体、戦い、結び
+static void toBattle(bool shots) {
+    CHECK(game::scene() == Scene::Photo);
+    tap(200, 200);  // 映り終える前は進まない
+    step(700);
+    if (shots) shot("70_photo_loading");
+    step(4500);
+    if (shots) shot("70_photo");
+    tap(200, 200);
+    step(4300);
+    CHECK(game::scene() == Scene::Photo);
+    if (shots) shot("71_map");
+    tap(200, 200);
+    CHECK(game::scene() == Scene::Truth);
+    if (shots) {
+        for (int i = 0; i < 6; ++i) {
+            step(4000);
+            shot(("72_truth_" + std::to_string(i + 1)).c_str());
+            if (i < 5) tap(200, 200);
+        }
+    }
+    readAll(Scene::Truth);
+    CHECK(game::scene() == Scene::Battle);
+}
+static void message() {  // 文を読んで先へ
+    step(2500);
+    tap(200, 200);
+    step(100);
+}
+static bool music() { return w.streamEnd > w.now; }  // 戦いの曲が鳴っているか
+static void choose(int i) {  // 0=こうげき 1=たのむ 2=にげる
+    step(500);
+    tap(160, 157 + i * 30);
+    step(400);
+}
+static void battle(bool shots) {
+    int before = failures;
+    w.stream.clear();
+    w.streamGaps = 0;
+    step(300);
+    if (shots) shot("73_battle_enter");
+    step(2500);
+    if (shots) shot("73_battle_appear");
+    CHECK(music());
+    message();
+    step(300);
+    tap(60, 40);  // 選ぶ欄の外に触れても、何も起きない
+    step(1000);
+    for (int i = 0; i < 2 && shots; ++i) {  // 点滅する矢印の、消えているときと出ているとき
+        step(300);
+        shot(i ? "74_battle_menu_2" : "74_battle_menu_1");
+    }
+    static const char* const kShots[] = {"75_battle_attack", "75_battle_spell", "75_battle_run"};
+    static bool shown[3];
+    for (int c : {1, 0, 2, 1, 1, 0, 2}) {  // 何度頼んでも逃げても、終わらない
+        choose(c);
+        CHECK(w.led == (c == 1));  // 頼むと、本体のランプが光る
+        step(2200);
+        if (shots && !shown[c]) shot(kShots[c]);
+        shown[c] = true;
+        message();
+        CHECK(!w.led);
+        step(1500);
+        if (shots && c == 0) shot("76_battle_damage");
+        message();
+        CHECK(game::scene() == Scene::Battle && music());
+    }
+    if (shots) {
+        step(1500);
+        shot("76_battle_menu_last");
+    }
+    choose(0);  // 3回目のこうげき
+    step(600);
+    CHECK(!music() && w.streamGaps == 0);
+    int peak = 0;
+    for (int16_t v : w.stream) peak = std::max(peak, abs(v));
+    CHECK(peak > 3000 && peak < 20000);  // 効果音と重なっても割れない大きさ
+    if (shots) {
+        shot("77_battle_win");
+        if (FILE* f = shotDir.empty() ? nullptr : fopen((shotDir + "/battle.raw").c_str(), "wb")) {
+            fwrite(w.stream.data(), 2, w.stream.size(), f);  // 24kHz、16ビット、モノラル
+            fclose(f);
+        }
+    }
+    step(3000);
+    CHECK(game::scene() == Scene::Battle);
+    tap(200, 200);
+    CHECK(game::scene() == Scene::Ending);
+    if (failures > before) printf("  （戦いの途中で失敗）\n");
+}
+static void epilogue() {
+    toBattle(true);
+    battle(true);
+    for (int i = 0; i < 4; ++i) {
+        step(4000);
+        shot(("77_ending_" + std::to_string(i + 1)).c_str());
+        if (i < 3) tap(200, 200);
+    }
+    readAll(Scene::Ending);
+    CHECK(game::scene() == Scene::Finale);
+    step(6000);
+    shot("78_finale");
+    tap(200, 200);
+    CHECK(game::scene() == Scene::Finale);  // すぐには消えない
+    step(12000);
+    tap(200, 200);
+}
+static void finish() {
+    for (int i = 0; i < 5; ++i) CHECK(!game::hasClue(i));
+    tap(160, 24);  // ダイヤルはまだない
+    CHECK(atStudy());
+    notebook(222, "53_notebook_empty");
+    tape();
+    safe();
+    maze();
+    beats();
+    tarot();
+    notebook(222, "53_notebook_nochart");
+    glasses();
+    step(100);
+    shot("52_study_done");
+    notebook(222, "53_notebook_all");
+    openWindows();
+    tap(40, 24);
+    step(100);
+    shot("55_study_windows");
+    item(3, Scene::Tarot);
+    tap(40, 24);
+    tap(40, 24);            // 「戻る」の二度押しでは、ダイヤルに入らない
+    CHECK(atStudy());
+    tap(160, 24);           // 一度開けば、書斎からも入れる
+    CHECK(game::scene() == Scene::Dials);
+    setDials(nullptr);
+    step(100);
+    shot("60_dials");
+    tap(160, 214);  // 初期位置は不正解
+    CHECK(game::scene() == Scene::Dials);
+    step(2500);
+    notebook(214, "53_notebook_all");  // 合わせている途中でも見返せる
+    uint8_t reversed[5];
+    for (int i = 0; i < 5; ++i) reversed[i] = config::kAnswer[4 - i];
+    setDials(reversed);
+    tap(160, 214);
+    CHECK(game::scene() == Scene::Dials);
+    step(2500);
+    tap(160, 214);
+    step(500);
+    shot("61_wrong");
+    step(2500);
+    setDials(config::kAnswer);
+    for (int i = 0; i < 4; ++i) {  // ダイヤルの間や数字、「決定」との間に触れても、回らない
+        for (int y : {60, 105, 150}) tap(67 + i * 62, y);
+        tap(36 + i * 62, 105);
+        tap(36 + i * 62, 180);
+    }
+    tap(98, 150);   // 1つ下げて、戻す
+    tap(98, 60);
+    step(60);
+    shot("62_solved");
+    tap(160, 214);
+    epilogue();
+    CHECK(game::scene() == Scene::Title);
+    CHECK(w.ruleViolations == 0);
+}
+
+// 効果音の出だしと終わりがなめらかで、音割れしないか
+static void checkTones() {
+    static int16_t x[12800];
+    for (int hz : {70, 180, 500, 988, 1500}) {
+        for (int ms : {15, 25, 120, 900}) {
+            size_t n = renderTone(x, 12800, hz, ms, 16000, config::kToneLevel, 640);
+            int peak = 0;
+            for (size_t i = 0; i < n; ++i) peak = std::max(peak, abs(x[i]));
+            CHECK(n <= 12800 && x[639] == 0 && abs(x[640]) < 50 && abs(x[n - 1]) < 50);
+            CHECK(peak > 3000 && peak <= 32000 * config::kToneLevel);
+        }
+    }
+}
+
+// 会話が幅294px・3行に収まるか
+// 行の数と1行の幅。英語と韓国語はゲームと同じ折り返しをした後で調べる
+static void fits(const char* text, int width, int most) {
+    int lines = 0;
+    if (spaced()) {
+        lines = game::wrappedLines(text, width);
+    } else {
+        for (std::string l = std::string(text) + "\n"; !l.empty(); l = l.substr(l.find('\n') + 1), ++lines) {
+            if (canvas.textWidth(l.substr(0, l.find('\n')).c_str()) <= width) continue;
+            printf("  FAIL はみ出し: %s\n", l.c_str());
+            ++failures;
+        }
+    }
+    if (most == 1 && canvas.textWidth(text) > width) lines = 99;
+    if (lines <= most) return;
+    printf("  FAIL はみ出し %d行 幅%d: %s\n", lines, int(canvas.textWidth(text)), text);
+    ++failures;
+}
+static void checkFits(const char* s) {
+    canvas.setFont(kFontM);
+    fits(s, spaced() ? 294 : chinese() ? 294 + 24 : 294 + 12, 3);  // 日本語の行末の句読点は、少しはみ出してよい
+}
+static int countKanji(const char* s) { return int(strlen(s)) / 3; }
+// どの文字も、使う書体に入っているか
+static void hasGlyphs(const char* text, const lgfx::IFont* font) {
+    lgfx::FontMetrics m;
+    for (const char* s = text; *s;) {
+        uint8_t u = *s;
+        int n = u < 0x80 ? 1 : u < 0xE0 ? 2 : 3;
+        uint16_t code = n == 1 ? u : n == 2 ? (u & 31) << 6 | (s[1] & 63) : (u & 15) << 12 | (s[1] & 63) << 6 | (s[2] & 63);
+        font->getDefaultMetric(&m);
+        if (u != '\n' && !font->updateFontMetric(&m, code)) {
+            printf("  FAIL 書体にない文字 U+%04X: %s\n", code, text);
+            ++failures;
+        }
+        s += n;
+    }
+}
+
+
+// ---------------------------------------------------------------- 別の物語
+enum { kTalk, kShelf, kTrial, kSolved, kChange, kCard };
+static uint32_t unlocked = 1;  // 本編を終えた記録だけがある
+static void openExtras() {
+    w.extra |= unlocked;
+    game::begin(&canvas);
+    step(200);
+    tap(60, 24);
+    CHECK(game::scene() == Scene::Extras);
+}
+static std::string talkShots;  // 空でなければ、会話の画面も保存する
+static int talkCount;
+static void readTalk() {  // 会話を、次の仕掛けか棚まで読む
+    for (int i = 0; i < 20 && game::scene() == Scene::Tale && game::talePart() == kTalk; ++i) {
+        step(4000);
+        if (!talkShots.empty()) shot((talkShots + char('0' + talkCount / 10) + char('0' + talkCount % 10)).c_str()), ++talkCount;
+        tap(200, 200);
+    }
+}
+static bool solvedNow() { return game::talePart() == kSolved || game::talePart() == kTalk; }
+static void showHints() {  // 手がかりとヒントを読み、画面での操作に切り替えられるようになるまで
+    tap(178, 24);
+    step(100);
+    for (int i = 0; i < 3; ++i) { step(4000); tap(200, 200); }
+    for (int i = 0; i < 2; ++i) {
+        tap(230, 24);
+        step(4000);
+        tap(200, 200);
+    }
+    step(400);
+    CHECK(game::talePart() == kTrial);
+}
+static void slide(int fromX, int toX, int y, uint32_t ms, bool lift = true) {
+    w.touching = true;
+    w.y = y;
+    for (uint32_t t = 0; t <= ms; t += 20) {
+        w.x = fromX + (toX - fromX) * int(t) / int(ms);
+        step(20);
+    }
+    if (lift) w.touching = false;
+    step(20);
+}
+static void lean(float deg, uint32_t ms) {  // 左右に傾ける
+    float from = asinf(w.ax), to = deg * float(M_PI) / 180;
+    for (uint32_t t = 20; t <= ms; t += 20) {
+        float a = from + (to - from) * t / ms;
+        w.ax = sinf(a);
+        w.ay = cosf(a);
+        w.az = 0;
+        step(20);
+    }
+}
+static void approach(int to, uint32_t ms) {  // 手を近づける。近接センサーの値
+    int from = w.near;
+    for (uint32_t t = 20; t <= ms; t += 20) {
+        w.near = from + (to - from) * int(t) / int(ms);
+        step(20);
+    }
+}
+static void bySensor(extra::Play p, const char* name) {
+    using P = extra::Play;
+    auto pic = [&](const char* part) { shot((std::string(name) + part).c_str()); };
+    step(1000);
+    pic("_a");
+    CHECK(game::talePart() == kTrial);
+    switch (p) {
+        case P::Kite:
+            w.sound = 900;
+            step(1800);
+            pic("_b");
+            CHECK(!solvedNow());
+            w.sound = 60;       // 息を継いでも、少ししか下がらない
+            step(800);
+            w.sound = 900;
+            for (int i = 0; i < 300 && !solvedNow(); ++i) step(20);
+            w.sound = 60;
+            break;
+        case P::Glow:
+            approach(700, 100);  // 急に出すと隠れる
+            step(200);
+            pic("_hide");
+            step(6000);
+            CHECK(!solvedNow() || w.near > 1000);
+            approach(6, 300);
+            step(3000);
+            CHECK(!solvedNow());
+            approach(300, 2000);
+            step(1500);
+            pic("_b");
+            for (int i = 0; i < 400 && !solvedNow(); ++i) step(20);
+            w.near = 6;
+            break;
+        case P::Whale:
+            for (int i = 0; i < 12; ++i) lean(i % 2 ? -30 : 30, 200);  // 速すぎると眠らない
+            CHECK(!solvedNow());
+            for (int i = 0; i < 9 && !solvedNow(); ++i) {
+                lean(i % 2 ? -30 : 30, 1300);
+                if (i == 3) pic("_b");
+            }
+            upright();
+            step(100);
+            break;
+        case P::Star: {
+            w.mag[0] += 200;    // 磁石
+            step(2500);
+            w.mag[0] -= 200;
+            CHECK(solvedNow());
+            break;
+        }
+        case P::Warm:
+            w.head = 2;         // 1か所では温まらない
+            step(9000);
+            CHECK(!solvedNow());
+            w.head = 7;
+            step(3000);
+            pic("_b");
+            step(2500);
+            w.head = 0;
+            break;
+        case P::Reply:
+            step(3000);
+            CHECK(game::talePart() == kTrial);
+            w.sound = 900;
+            step(900);
+            pic("_b");
+            w.sound = 60;
+            step(2500);
+            return;
+        case P::Eclipse:
+            w.lux = 60;
+            step(1200);
+            pic("_b");
+            step(1200);
+            CHECK(!solvedNow());  // 暗いだけでは終わらない
+            pic("_c");
+            w.lux = 380;
+            step(700);
+            pic("_d");
+            step(1300);
+            break;
+        case P::Rain:
+            w.sound = 900; step(100); w.sound = 60;
+            step(1500);
+            w.sound = 900; step(100); w.sound = 60;  // 早すぎる
+            step(5000);
+            CHECK(!solvedNow());
+            w.sound = 900; step(100); w.sound = 60;
+            step(8000);          // 星がそろった後は、いくら待ってもよい
+            pic("_b");
+            CHECK(!solvedNow());
+            w.sound = 900; step(100); w.sound = 60;
+            step(700);
+            pic("_c");
+            step(1600);
+            break;
+        case P::Train: {
+            auto touch = [](int h) { w.head = h; step(200); w.head = 0; step(300); };
+            touch(1); touch(2);  // 真ん中に触れた
+            pic("_red");
+            touch(4); touch(1);
+            CHECK(!solvedNow());
+            touch(7);            // 全体を覆っても数えない
+            touch(1); touch(4);
+            pic("_b");
+            touch(1);
+            step(700);
+            pic("_c");
+            touch(4);            // 解けた後に触れても変わらない
+            step(1500);
+            break;
+        }
+        case P::Road:
+            w.neck = 140;
+            rotate(90);
+            step(2000);
+            CHECK(!solvedNow());
+            pic("_b");
+            rotate(100);         // 少し行きすぎてもよい
+            step(600);
+            pic("_c");
+            step(1500);
+            break;
+        case P::Boat:
+            approach(1300, 800); // 近すぎる
+            step(4000);
+            pic("_close");
+            CHECK(!solvedNow());
+            approach(300, 500);
+            step(1500);
+            pic("_b");
+            approach(6, 200);    // 離しても、進んだ分は残る
+            step(1500);
+            CHECK(!solvedNow());
+            approach(300, 300);
+            step(2300);
+            w.near = 6;
+            break;
+    }
+    CHECK(solvedNow());
+    step(1600);
+}
+static void byFinger(extra::Play p, const char* name) {
+    using P = extra::Play;
+    if (p == P::Reply) {  // 声を出さなくても、うなずけば終わる
+        step(16000);
+        shot((std::string(name) + "_nod").c_str());
+        tap(160, 212);
+        return;
+    }
+    showHints();
+    shot((std::string(name) + "_offer").c_str());
+    tap(160, p == P::Eclipse ? 210 : 60);
+    step(1000);
+    CHECK(!solvedNow());
+    shot((std::string(name) + "_touch").c_str());
+    switch (p) {
+        case P::Kite:
+        case P::Warm: slide(160, 161, 150, 6000); break;
+        case P::Glow: slide(10, 100, 150, 2500, false); step(5000); w.touching = false; break;
+        case P::Whale:
+            w.touching = true; w.x = 160; w.y = 200;
+            for (int i = 0; i < 8 && !solvedNow(); ++i) slide(i % 2 ? 300 : 20, i % 2 ? 20 : 300, 200, 1100, false);
+            step(1500);
+            w.touching = false;
+            break;
+        case P::Star: slide(100, 100 + int(config::kStarDeg / 1.2f), 150, 1000); step(2000); break;
+        case P::Eclipse: slide(212, 213, 82, 2500); step(2200); break;
+        case P::Rain: tap(160, 180); step(4500); tap(160, 180); step(1700); break;
+        case P::Train: tap(40, 100); tap(280, 100); tap(40, 100); step(2000); break;
+        case P::Road: slide(100, 250, 150, 1000); step(2000); break;
+        case P::Boat: slide(10, 80, 180, 800, false); step(3600); w.touching = false; break;
+        default: break;
+    }
+    CHECK(solvedNow());
+    step(1600);
+}
+static void playTale(int index, bool finger, std::vector<int> order = {0, 1, 2, 3}) {
+    const extra::Tale& t = extra::kTales[index];
+    const std::string head = std::string(index ? "x2" : "x1") + "0_";
+    openExtras();
+    talkShots = finger ? "" : index ? "x2t" : "x1t";
+    talkCount = 0;
+    if (!finger) shot("x0_extras");
+    tap(80 + index * 156, 140);
+    CHECK(game::scene() == Scene::Tale && game::talePart() == kTalk);
+    readTalk();
+    for (int n = 0; n < t.count; ++n) {
+        if (n < t.shelf) {
+            CHECK(game::talePart() == kShelf);
+            step(100);
+            if (!finger) shot((head + "shelf" + char('0' + n)).c_str());
+            if (n) {             // 届けた手紙は選べない
+                tap(100, 91 + order[0] * 40);
+                CHECK(game::talePart() == kShelf);
+            }
+            tap(100, 91 + order[n] * 40);
+            readTalk();
+        }
+        int i = n < t.shelf ? order[n] : n;
+        CHECK(game::talePart() == kTrial && game::taleTrial() == i);
+        std::string name = std::string(index ? "x2" : "x1") + char('1' + i);
+        if (finger) byFinger(t.trials[i].play, name.c_str());
+        else bySensor(t.trials[i].play, name.c_str());
+        readTalk();
+    }
+    if (index == 1) {
+        CHECK(game::talePart() == kChange);
+        step(3000);
+        shot("x26_change");
+        step(3000);
+        readTalk();
+    }
+    talkShots.clear();
+    CHECK(game::talePart() == kCard);
+    step(3500);
+    shot((head + "end1").c_str());
+    tap(160, 120);               // すぐには閉じない
+    CHECK(game::talePart() == kCard);
+    step(6000);
+    shot((head + "end2").c_str());
+    tap(160, 120);
+    CHECK(game::scene() == Scene::Extras && (w.extra & 2u << index));
+    CHECK(w.extra >> (4 + index * 8) << 26 == 0);  // 途中の記録は消えて、もう一度初めから遊べる
+    CHECK(!w.micOn && !w.nearOn);
+    CHECK(!w.led);
+    CHECK(w.ruleViolations == 0);
+}
+
+static void run(const char* name, std::function<void()> body) {
+    printf("== %s\n", name);
+    w = sim::World{};
+    songPlayed = false;
+    game::begin(&canvas);
+    int before = failures;
+    body();
+    printf("  %s\n", failures == before ? "ok" : "FAILED");
+}
+
+// 電源を切って入れ直す。保存した記録だけが残る
+static void powerCycle() {
+    sim::World fresh;
+    fresh.saved = w.saved;
+    fresh.now = w.now;  // 前の時刻が残っている変数と食い違わないようにする
+    w = fresh;
+    game::begin(&canvas);
+    CHECK(game::scene() == Scene::Title);
+    step(700);
+}
+static void continueGame() { tap(86, 216); }
+
+// 別のプロセスで途中まで遊び、記録だけを受け取って、変数がすべて初期値の状態から続ける。
+// 実機で電源を入れ直したときと同じになる
+static void resumeInNewProcess() {
+    printf("== 続きから: 電源を入れ直した状態\n");
+    int fd[2];
+    if (pipe(fd)) abort();
+    fflush(stdout);
+    pid_t child = fork();
+    if (!child) {
+        shotDir.clear();
+        w = sim::World{};
+        game::begin(&canvas);
+        toIntercom();
+        toStudy();
+        openWindows();
+        write(fd[1], w.saved.data(), w.saved.size());
+        fflush(stdout);
+        _exit(failures ? 1 : 0);
+    }
+    close(fd[1]);
+    uint8_t buf[64];
+    ssize_t n = read(fd[0], buf, sizeof(buf));
+    int status = 1;
+    waitpid(child, &status, 0);
+    CHECK(status == 0 && n > 0);
+    w = sim::World{};
+    w.saved.assign(buf, buf + std::max<ssize_t>(n, 0));
+    game::begin(&canvas);
+    step(700);
+    shot("01_title_continue");
+    tap(160, 120);  // ボタンの外では始まらない
+    CHECK(game::scene() == Scene::Title);
+    continueGame();
+    CHECK(atStudy());
+    step(200);
+    shot("20_study_continue");
+    // 認証は白いものを写すだけ。ダイヤルは残っているので、すぐに合わせられる
+    tap(160, 220);
+    boot();
+    white();
+    CHECK(game::scene() == Scene::Operate && !w.autoColor);
+    step(1500);
+    CHECK(eyesOpen());
+    w.lux = 3;
+    step(1500);
+    CHECK(!eyesOpen());  // 明るさの基準も使える
+    knock(3);
+    step(500);
+    CHECK(game::scene() == Scene::Dials);
+    CHECK(w.ruleViolations == 0);
+}
+
+int main(int argc, char** argv) {
+    if (argc > 1) shotDir = argv[1];  // 空なら画面を保存しない
+    if (argc > 2) {  // 英語、簡体字、繁体字、韓国語で通しで遊ぶ
+        lang = !strcmp(argv[2], "en") ? Lang::En : !strcmp(argv[2], "zh") ? Lang::Zh : !strcmp(argv[2], "tw") ? Lang::Tw : Lang::Ko;
+        sim::firstLanguage = int(lang);
+    }
+    canvas.setColorDepth(16);
+    canvas.createSprite(320, 240);
+
+    resumeInNewProcess();
+
+    for (auto& p : story::kPrologue) checkFits(p.text);
+    for (auto& p : story::kRequest) checkFits(p.text);
+    for (auto& p : story::kTruth) checkFits(p.text);
+    for (auto& p : story::kEnding) checkFits(p.text);
+    canvas.setFont(kFontBattle);
+    for (const char* l : {story::kAppear, story::kAttack, story::kWon, story::kSpell, story::kRun, story::kDamage,
+                          story::kEndure}) {
+        fits(l, 288, 2);
+        hasGlyphs(l, kFontBattle);
+    }
+    fits(story::kHero, 92, 1);
+    for (const char* l : story::kCommands) fits(l, 250, 1);
+    checkFits(story::kPlea.text);
+    checkFits(story::kStudy.text);
+    for (const char* t : {story::kToyIntro, story::kKeyFound, story::kDrawerLocked, story::kDrawerOpen, story::kDeskIntro,
+                    story::kShelfIntro, story::kTapeIntro, story::kNoteIntro, story::kTarotIntro, story::kSafeIntro,
+                    story::kGlassesIntro, story::kBookIntro}) checkFits(t);
+    canvas.setFont(kFontM);
+    for (auto& l : story::kSong) fits(l.text, 316, 1);
+    canvas.setFont(kFontM);
+    for (const char* l : story::kGlasses) fits(l, 300, 1);
+    if (spaced()) for (const char* l : yoko(story::kMemoEn, story::kMemoKo)) fits(l, 250, 1);
+    for (const char* l : story::kPhoto) fits(l, 312, 1);
+    canvas.setFont(kFontUiS);
+    for (auto& x : ui::kSensors) fits(x.text, 308, 3);
+    for (auto& x : ui::kSensors) fits(x.name, 140, 1);
+    fits(ui::kGuideHelp, 296, 5);
+    for (const char* t : ui::kAnswer) fits(t, 118, 1);
+    for (const char* t : ui::kAnswerSoon) fits(t, 118, 1);
+    for (const char* t : {ui::kTabMemo, ui::kTabClues, ui::kTabSong, ui::kHintTabs[0], ui::kHintTabs[1], ui::kHintTabs[2]}) fits(t, 68, 1);
+    for (const char* t : {ui::kBack, ui::kNext, ui::kHint, ui::kNotebook}) fits(t, 58, 1);
+    for (auto* l : {ui::kJoin, ui::kOpen}) {
+        fits(l[0], 144, 1);
+        fits(l[1], 144, 1);
+    }
+    fits(story::kMenuOperate, 226, 1);
+    canvas.setFont(kFontM);
+    fits(story::kToyIntro, spaced() ? 294 : chinese() ? 318 : 306, 2);  // 3行目にはボタンがある
+    fits(story::kDrawerOpen, 294, 1);
+    canvas.setFont(kFontS);
+    fits(story::kHanged, 100, 1);
+    fits(story::kTapeLabel, 146, 1);
+    for (auto& l : story::kSong) fits(l.text, 256, 1);  // 手帳の歌詞のページ
+    canvas.setFont(kFontUi);
+    fits(ui::kChart, 170, 1);
+    canvas.setFont(kFontUi);
+    for (const char* t : ui::kWarn) fits(t, 312, 1);
+    for (const char* t : {ui::kWave, ui::kWaveOk, ui::kWhite, ui::kWhiteOk, ui::kClap, ui::kClapOk, ui::kStrokeOk}) fits(t, 310, 1);
+    for (const char* t : {ui::kNoCamera, ui::kNoMic, ui::kNoSensor, ui::kNoCard}) fits(t, 196, 1);
+    for (const char* t : {ui::kGuide}) fits(t, 164, 1);
+    canvas.setFont(kFontS);
+    for (const char* l : story::kBook) CHECK(strlen(l) <= 30);  // 1行10文字まで
+    for (const char* l : story::kSafe) fits(l, 134, 1);
+    if (spaced()) for (const char* l : yoko(story::kLetterEn, story::kLetterKo)) fits(l, 112, 1);
+    if (spaced()) for (const char* l : yoko(story::kBookEn, story::kBookKo)) fits(l, 112, 6);
+    for (auto& room : kRooms) for (auto& s : room.spots) if (s.label) fits(s.label, 130, 1);
+    fits(kRooms[0].title, 98, 1);  // 右にダイヤルのボタンが出る
+    canvas.setFont(kFontM);
+    for (const char* l : story::kNote) fits(l, 272, 1);
+    for (auto* page : {&story::kPrologue[0], &story::kPrologue[1], &story::kPrologue[2], &story::kPlea, &story::kStudy,
+                       &story::kBothOk, &story::kCamOnly, &story::kMicOnly, &story::kNone}) hasGlyphs(page->text, kFontM);
+    for (auto& page : story::kTruth) hasGlyphs(page.text, kFontM);
+    for (auto& page : story::kEnding) hasGlyphs(page.text, kFontM);
+    for (auto& page : story::kRequest) hasGlyphs(page.text, kFontM);
+    for (auto& x : ui::kSensors) hasGlyphs(x.text, kFontUiS);
+    hasGlyphs(ui::kGuideHelp, kFontUiS);
+    if (bigText()) {
+        // 取り出した書体に、文の字がすべて入っているか。足りなければ tools/make_font_han.py を実行し直す
+        auto both = [](const char* t) {
+            hasGlyphs(t, kFontS);
+            hasGlyphs(t, kFontM);
+        };
+        if (chinese()) {
+        for (const char* l : han(story::kMemoZh, story::kMemoTw)) { CHECK(countKanji(l) <= 7); both(l); }
+        for (const char* l : han(story::kLetterZh, story::kLetterTw)) { CHECK(countKanji(l) <= 6); both(l); }
+        for (const char* l : han(story::kBookZh, story::kBookTw)) { CHECK(countKanji(l) <= 10); both(l); }
+        for (const char* l : han(ui::kIconZh, ui::kIconTw)) both(l);
+        both(han("第个图案是……嗯唔", "第個圖案是……嗯唔"));
+        } else {
+        for (const char* l : story::kMemoKo) both(l);
+        for (const char* l : story::kLetterKo) both(l);
+        for (const char* l : story::kBookKo) both(l);
+        for (const char* l : ui::kNthKo) both(l);
+        for (const char* l : ui::kIconKo) both(l);
+        both("번째는 그림음냐");
+        }
+        for (auto& l : story::kSong) both(l.text);
+        for (const char* l : story::kNote) both(l);
+        for (const char* l : story::kSafe) both(l);
+        for (const char* l : story::kGlasses) both(l);
+        for (const char* l : story::kPhoto) both(l);
+        for (const char* l : ui::kWarn) both(l);
+        for (const char* l : ui::kNumeral) both(l);
+        for (auto& x : ui::kSensors) both(x.name);
+        for (auto& room : kRooms) for (auto& x : room.spots) if (x.label) both(x.label);
+        both(ui::kWarnTitle);
+    }
+    checkTones();
+    for (auto* p : {&story::kBothOk, &story::kCamOnly, &story::kMicOnly, &story::kNone}) checkFits(p->text);
+
+    run("カメラ○ マイク○", [] {
+        toIntercom();
+        toStudy();
+        CHECK(game::cameraWorks() && game::micWorks());
+        finish();
+    });
+    run("カメラ○ マイク×（拍手の代わりに頭に触れる）", [] {
+        w.micBroken = true;
+        toIntercom();
+        toStudy();
+        CHECK(game::cameraWorks() && !game::micWorks());
+        finish();
+    });
+    run("レンズが塞がれている", [] {
+        w.lensCovered = true;
+        toIntercom();
+        toStudy();
+        CHECK(!game::cameraWorks() && game::micWorks());
+    });
+    run("カメラ× マイク×", [] {
+        w.cameraBroken = w.micBroken = true;
+        toIntercom();
+        toStudy();
+        CHECK(!game::cameraWorks() && !game::micWorks());
+    });
+    run("絵を集める前でも、頭を叩けばダイヤルは現れる", [] {
+        toIntercom();
+        toStudy();
+        openWindows();
+    });
+    run("叩き方の違い: 先取り・遅れ・ずれ・響き", [] {
+        struct { int lag; std::vector<int> at; int length; } styles[] = {
+            {-120, {0, 900, 1200}, 40}, {0, {0, 900, 1200}, 20}, {380, {0, 900, 1200}, 60},
+            {150, {0, 840, 1200}, 60}, {150, {0, 960, 1220}, 100}, {100, {0, 860, 1120}, 140}};
+        for (auto& st : styles) {
+            w = sim::World{};
+            game::begin(&canvas);
+            toIntercom();
+            toStudy();
+            tap(160, 220);
+            authenticate();
+            CHECK(game::scene() == Scene::Operate);
+            step(6000);
+            play(12000, onBeat(st.lag, st.at, st.length));
+            CHECK(game::hasClue(3) && game::scene() == Scene::Clue);
+            step(1500);
+            tap(40, 24);  // 演出の途中でも戻れる
+            CHECK(atStudy() && game::hasClue(3) && !w.led);
+        }
+    });
+    run("金庫: 左右を逆に受け取った回し方（実機の試遊記録）", [] {
+        toIntercom();
+        toStudy();
+        tap(160, 220);
+        authenticate();
+        step(2000);
+        rotate(-90);
+        rotate(270);
+        rotate(-90);
+        CHECK(!game::hasClue(0));
+        rotate(-90);
+        CHECK(game::hasClue(0));
+    });
+    run("赤と青: 同時に写してもよい。初めから両方が映っているだけでは進まない", [] {
+        toIntercom();
+        toStudy();
+        tap(160, 220);
+        authenticate();
+        w.show = 6;
+        step(6000);
+        CHECK(game::scene() == Scene::Operate && !game::hasChart());
+        w.show = 0;
+        step(400);
+        w.show = 6;
+        step(1000);
+        CHECK(game::scene() == Scene::Chart && game::hasChart());
+        w.show = 0;
+        tap(40, 24);  // 演出の途中でも戻れる
+        CHECK(atStudy() && game::hasChart());
+        CHECK(w.ruleViolations == 0);
+        Scene items[] = {Scene::Tape, Scene::Toy, Scene::Note, Scene::Tarot, Scene::Drawer, Scene::Safe, Scene::Glasses, Scene::Book};
+        for (int i : {6, 7}) {  // 役目を終えたので、選べない
+            tapItem(i);
+            CHECK(atStudy());
+        }
+        for (int i : {0, 2, 3, 5}) {
+            item(i, items[i]);
+            notebook(218, "53_notebook_chart");
+            tap(40, 24);
+            CHECK(atStudy());
+        }
+    });
+    run("リモコン: 操作の画面で受けたときだけ効く。カメラが使えなくても解ける。解いたら赤と青は働かない", [] {
+        w.cameraBroken = true;
+        toIntercom();
+        toStudy();
+        ++w.remote;             // 書斎では効かない
+        step(200);
+        CHECK(atStudy());
+        tap(160, 220);
+        authenticate();
+        step(500);
+        CHECK(game::scene() == Scene::Operate);
+        ++w.remote;
+        step(100);
+        CHECK(game::scene() == Scene::Chart && game::hasChart());
+        w.cameraBroken = false;
+        step(6000);
+        tap(160, 120);
+        tap(160, 220);
+        step(2000);
+        w.show = 6;
+        step(3000);
+        w.show = 0;
+        CHECK(game::scene() == Scene::Operate && !w.cameraOn);
+        CHECK(w.ruleViolations == 0);
+    });
+    run("カメラもマイクも使えないとき: 頭をなでて認証", [] {
+        w.cameraBroken = w.micBroken = true;
+        toIntercom();
+        toStudy();
+        openWindows();
+    });
+    run("認証で反応できない: 25秒ごとに次の方法へ切り替わる", [] {
+        toIntercom();
+        toStudy();
+        tap(160, 220);
+        boot();
+        CHECK(game::scene() == Scene::Wave);
+        step(config::kTrialTimeoutMs + 100);
+        CHECK(game::scene() == Scene::Clap);
+        step(config::kTrialTimeoutMs + 100);
+        stroke();
+        CHECK(game::scene() == Scene::White);
+        step(config::kTrialTimeoutMs + 100);
+        CHECK(game::scene() == Scene::Operate && !w.autoColor);
+        tap(40, 24);
+        tap(160, 220);
+        CHECK(game::scene() == Scene::Operate);  // 2回目からは認証しない
+        CHECK(w.ruleViolations == 0);
+    });
+    run("星: 描き始めの角・向き・大きさ・速さが違ってもよい。紙の画面で初めて操作する", [] {
+        struct { float r, turn, speed; bool back; } styles[] = {
+            {95, 0, 300, false}, {60, 0.4f, 900, true}, {100, 2.0f, 1200, false}, {45, 3.5f, 200, true}};
+        for (auto& st : styles) {
+            w = sim::World{};
+            game::begin(&canvas);
+            toIntercom();
+            toStudy();
+            item(1, Scene::Toy);
+            tap(160, 216);
+            solveMaze();
+            upright();
+            step(600);
+            tap(160, 120);
+            item(4, Scene::Drawer);
+            tap(160, 214);
+            step(1500);
+            tap(160, 214);
+            CHECK(game::scene() == Scene::Letter);
+            tap(160, 220);
+            authenticate();
+            CHECK(game::scene() == Scene::Operate);
+            step(300);
+            auto v = polygon(5, 2, 170, 125, st.r, st.turn);
+            if (st.back) std::reverse(v.begin(), v.end());
+            trace(v, st.speed);
+            step(2000);
+            CHECK(game::hasClue(2) && game::scene() == Scene::Clue);
+            CHECK(w.ruleViolations == 0);
+        }
+    });
+    run("星: 引き出しを開けなくても描ける", [] {
+        toIntercom();
+        toStudy();
+        tap(160, 220);
+        authenticate();
+        step(300);
+        trace(polygon(5, 2, 160, 122, 100));
+        step(600);
+        CHECK(game::hasClue(2) && game::scene() == Scene::Clue);
+    });
+    run("警告: 首を手で回したときだけ出る。その分は金庫の回し方に数えない", [] {
+        toIntercom();
+        toStudy();
+        tap(160, 220);
+        authenticate();
+        step(2000);
+        auto warned = [] {  // 虎テープの黄色があるか
+            for (int x = 100; x < 140; ++x) if (canvas.readPixel(x, 16) != TFT_BLACK) return true;
+            return false;
+        };
+        rotate(360);        // 体ごと回す。首は動かない
+        CHECK(!warned());
+        for (int i = 0; i < 30; ++i) {  // 持ち上げたときの、首のわずかな揺れ
+            w.neck = 140 + 4 * sinf(i * 0.9f);
+            step(60);
+            CHECK(!warned());
+        }
+        w.neck = 140;
+        step(3000);
+        // 首だけを右へ90度回す。頭の中のジャイロも回る
+        w.turn = 90;
+        for (int i = 0; i < 50; ++i) {
+            w.neck += 1.8f;
+            step(20);
+        }
+        w.turn = 0;
+        step(300);
+        CHECK(warned() && !w.led && game::scene() == Scene::Operate);
+        shot("56_warning");
+        step(1500);
+        tap(160, 120);      // 触れると閉じる
+        step(300);
+        CHECK(!warned() && game::scene() == Scene::Operate);
+        w.turn = -90;       // 首を戻すと、また出る
+        for (int i = 0; i < 50; ++i) {
+            w.neck -= 1.8f;
+            step(20);
+        }
+        w.turn = 0;
+        step(300);
+        CHECK(warned());
+        step(5000);
+        CHECK(warned());
+        step(3000);         // 触れなくても、しばらくすると閉じる
+        CHECK(!warned());
+        CHECK(!game::hasClue(0));
+        rotate(90);         // 警告の後は、普通に金庫を回せる
+        rotate(-270);
+        rotate(180);
+        CHECK(game::hasClue(0));
+        step(5000);
+        tap(160, 120);
+        tap(160, 220);
+        w.neck = NAN;       // モーターの値が読めなくても遊べる
+        step(3000);
+        CHECK(!warned() && game::scene() == Scene::Operate);
+        w.neck = 200;       // 画面に触れている間は、少し動いても出さない
+        step(300);
+        CHECK(!warned());
+        w.touching = true;
+        w.x = 200;
+        w.y = 120;
+        w.neck = 210;
+        step(300);
+        CHECK(!warned());
+        w.neck = 220;
+        step(300);
+        CHECK(warned());
+        w.touching = false;
+        CHECK(w.ruleViolations == 0);
+    });
+    run("首: 回されたら、「戻る」の後で正面に戻す", [] {
+        toIntercom();
+        toStudy();
+        tap(160, 220);
+        authenticate();
+        step(1500);
+        auto twist = [](float deg) {
+            for (int i = 0; i < 40; ++i) {
+                w.neck += deg / 40;
+                step(20);
+            }
+            step(1800);
+            tap(160, 120);  // 警告を閉じる
+            step(200);
+        };
+        twist(60);
+        w.ay = 0.3f;        // 手に持って傾けたまま「戻る」
+        w.az = 0.9f;
+        tap(40, 24);
+        CHECK(atStudy());
+        step(2000);
+        CHECK(!w.homing && fabsf(w.neck - 200) < 1);
+        w.ay = 0.98f;       // 机に置く
+        w.az = 0.17f;
+        step(300);
+        CHECK(!w.homing);   // 置いた直後はまだ動かない
+        step(400);
+        CHECK(w.homing);
+        step(2000);
+        CHECK(!w.homing && fabsf(w.neck - 140) < 1);
+
+        tap(160, 220);      // 動いている間に操作を始めても、警告も、金庫の回し方の数え間違いも起きない
+        step(1000);
+        twist(-90);
+        tap(40, 24);
+        step(700);
+        CHECK(w.homing);
+        tap(160, 220);
+        CHECK(game::scene() == Scene::Operate && w.homing);
+        w.turn = 45;
+        step(1500);
+        w.turn = 0;
+        step(1500);
+        CHECK(!w.homing && fabsf(w.neck - 140) < 1);
+        rotate(90);
+        rotate(-270);
+        rotate(180);
+        CHECK(game::hasClue(0) && game::scene() == Scene::Clue);
+        step(5000);
+        w.neck = 165;       // 手がかりの画面の「戻る」でも戻す
+        tap(40, 24);
+        CHECK(atStudy());
+        step(2500);
+        CHECK(fabsf(w.neck - 140) < 1);
+
+        w.neck = 143;       // わずかなずれでは動かさない
+        tap(160, 220);
+        step(500);
+        tap(40, 24);
+        step(1500);
+        CHECK(!w.homing && w.neck == 143);
+        w.neck = NAN;       // モーターが応えなくても遊べる
+        tap(160, 220);
+        step(500);
+        tap(40, 24);
+        step(1500);
+        CHECK(!w.homing && atStudy());
+        CHECK(w.ruleViolations == 0);
+    });
+    // ダイヤルまで早送りして、正しい数を合わせる
+    auto openDials = [] {
+        toIntercom();
+        toStudy();
+        openWindows();
+        setDials(nullptr);
+        setDials(config::kAnswer);
+        tap(160, 214);
+    };
+    static auto open = openDials;
+    run("戦い: 「こうげき」だけなら3回で倒せる。続けて触れても2回分にはならない", [] {
+        open();
+        toBattle(false);
+        step(4000);
+        message();
+        for (int i = 0; i < 2; ++i) {
+            step(500);
+            tap(160, 157);
+            tap(160, 157);
+            step(3000);
+            message();
+            message();
+            CHECK(game::scene() == Scene::Battle);
+        }
+        choose(0);
+        step(4000);
+        tap(200, 200);
+        CHECK(game::scene() == Scene::Ending);
+        CHECK(!w.micOn && w.ruleViolations == 0);
+    });
+    run("続きから: 手に入れたものが残る。はじめからを選んでも、書斎に入るまでは前の記録が残る", [] {
+        toIntercom();
+        CHECK(w.saved.empty());  // 書斎に入るまでは保存しない
+        toStudy();
+        CHECK(!w.saved.empty());
+        auto fast = [] {
+            w.touching = true;
+            w.x = 310;
+            w.y = 10;
+            step(3200);
+            w.touching = false;
+            step(8200);
+        };
+        for (int i = 0; i < 40 && !game::hasClue(1); ++i) fast();  // 2つ目の絵まで
+        CHECK(game::hasClue(0) && game::hasClue(1) && !game::hasClue(2));
+        powerCycle();
+        CHECK(!game::hasClue(0));
+        continueGame();
+        CHECK(atStudy());
+        CHECK(game::hasClue(0) && game::hasClue(1) && !game::hasClue(2) && !game::hasChart());
+        CHECK(game::cameraWorks() && game::micWorks());
+        int saves = w.saves;
+        step(5000);
+        tap(40, 24);
+        step(3000);
+        CHECK(w.saves == saves);  // 変わらなければ書き込まない
+        powerCycle();
+        tap(234, 216);  // はじめから
+        CHECK(game::scene() == Scene::Prologue);
+        CHECK(!game::hasClue(0));
+        powerCycle();
+        continueGame();
+        CHECK(game::hasClue(0) && game::hasClue(1));
+        w.saved[0] = 99;  // 違う版の記録は使わない
+        powerCycle();
+        tap(86, 216);
+        CHECK(game::scene() == Scene::Prologue);
+    });
+    run("続きから: 対応表があれば、認証は起動画面だけ。カメラが使えなかったときも同じ", [] {
+        for (bool chart : {true, false}) {
+            w = sim::World{};
+            w.lensCovered = !chart;
+            game::begin(&canvas);
+            toIntercom();
+            toStudy();
+            tap(160, 220);
+            authenticate();
+            CHECK(game::scene() == Scene::Operate);
+            if (chart) {
+                ++w.remote;
+                step(6000);
+                CHECK(game::hasChart());
+            }
+            powerCycle();
+            continueGame();
+            step(200);
+            tap(160, 220);
+            boot();
+            step(100);
+            CHECK(game::scene() == Scene::Operate);
+            CHECK(w.ruleViolations == 0);
+        }
+    });
+    run("続きから: 暗い部屋で電源を入れても、明るさの基準は前の値を使う", [] {
+        toIntercom();
+        toStudy();
+        sim::World dark;
+        dark.saved = w.saved;
+        dark.now = w.now;
+        dark.lux = 3;
+        w = dark;
+        game::begin(&canvas);
+        step(700);
+        continueGame();
+        w.lux = 380;
+        tap(160, 220);
+        authenticate();
+        step(1500);
+        CHECK(eyesOpen());
+        w.lux = 40;
+        step(1500);
+        CHECK(!eyesOpen());
+    });
+    run("続きから: ダイヤルの後は、写真・戦い・結びから。「完」まで行くと記録は消える", [] {
+        open();
+        CHECK(game::scene() == Scene::Photo);
+        powerCycle();
+        continueGame();
+        toBattle(false);
+        step(5000);
+        powerCycle();
+        continueGame();
+        CHECK(game::scene() == Scene::Battle);
+        battle(false);
+        CHECK(game::scene() == Scene::Ending);
+        powerCycle();
+        continueGame();
+        CHECK(game::scene() == Scene::Ending);
+        readAll(Scene::Ending);
+        CHECK(game::scene() == Scene::Finale);
+        CHECK(w.saved.empty());
+        powerCycle();
+        tap(86, 216);
+        CHECK(game::scene() == Scene::Prologue);
+        CHECK(w.ruleViolations == 0);
+    });
+    run("解説は、初めて選んだときだけ出る。続きから遊んでも、もう出ない", [] {
+        toIntercom();
+        toStudy();
+        auto visit = [](bool first) {
+            for (auto& r : kRooms) {
+                if (game::scene() != Scene::Study) tap(40, 24);
+                if (r.scene != Scene::Study) {
+                    tapSpot(Scene::Study, r.scene);
+                    CHECK(game::scene() == r.scene && game::introducing() == first);
+                    if (first) tap(200, 220);  // ボタンの位置に触れても、解説が閉じるだけ
+                    CHECK(game::scene() == r.scene && !game::introducing());
+                }
+                for (auto& s : r.spots) {
+                    if (!s.label || s.to == Scene::Desk || s.to == Scene::Shelf) continue;
+                    tapSpot(r.scene, s.to);
+                    CHECK(game::scene() == (s.to == Scene::Toy && !first ? Scene::Maze : s.to));
+                    CHECK(game::introducing() == first);
+                    step(200);
+                    if (s.to == Scene::Drawer && !first) shot("34_drawer_again");
+                    tap(40, 24);  // 解説の途中でも戻れる
+                    CHECK(game::scene() == r.scene && !game::introducing());
+                }
+            }
+        };
+        visit(true);
+        visit(false);
+        powerCycle();
+        continueGame();
+        visit(false);
+        CHECK(w.ruleViolations == 0);
+    });
+    run("書斎の3画面: 品を調べて戻ると、元の画面に帰る", [] {
+        toIntercom();
+        toStudy();
+        CHECK(game::scene() == Scene::Study);
+        for (auto& r : kRooms) {
+            enterRoom(r.scene);
+            step(100);
+            shot((std::string("20_room_") + std::to_string(int(&r - kRooms))).c_str());
+            for (auto& s : r.spots) {
+                if (!s.label || s.to == Scene::Desk || s.to == Scene::Shelf) continue;
+                enterRoom(r.scene);
+                tapSpot(r.scene, s.to);
+                CHECK(game::scene() == s.to);
+                step(600);
+                tap(40, 24);
+                CHECK(game::scene() == r.scene);
+            }
+        }
+        // 本棚から操作の画面に入り、戻ると本棚に帰る
+        enterRoom(Scene::Shelf);
+        tap(160, 220);
+        authenticate();
+        CHECK(game::scene() == Scene::Operate);
+        step(500);
+        ++w.remote;
+        step(6000);
+        CHECK(game::scene() == Scene::Chart);
+        tap(40, 24);
+        CHECK(game::scene() == Scene::Shelf);
+        step(100);
+        shot("20_room_2_spent");
+        enterRoom(Scene::Desk);
+        step(100);
+        shot("20_room_1_spent");
+        tap(240, 160);  // 役目を終えた3Dメガネ
+        CHECK(game::scene() == Scene::Desk);
+        powerCycle();
+        continueGame();
+        CHECK(game::scene() == Scene::Study);  // 続きからは、部屋全体から
+        CHECK(w.ruleViolations == 0);
+    });
+    run("ヒント1: センサーの説明書。実際の値で動く。閉じるとカメラもマイクもLEDも止まる", [] {
+        toIntercom();
+        toStudy();
+        enterRoom(Scene::Desk);
+        openHints();
+        step(100);
+        shot("21_hint1_list");
+        auto name = [](int i) { return "22_hint1_" + std::to_string(i); };
+        tap(80, 63);
+        CHECK(game::scene() == Scene::Hint);
+        for (int i = 0; i <= 40; ++i) {  // 枠の中をなぞる
+            w.touching = true;
+            w.x = 150 + i * 3;
+            w.y = 100 + int(30 * sinf(i / 5.0f));
+            step(20);
+        }
+        shot(name(0).c_str());
+        w.touching = false;
+        step(100);
+        using ui::Part;
+        for (int i = 1; i < int(std::size(ui::kSensors)); ++i) {
+            const Part part = Part(i);
+            tap(280, 24);  // 次へ
+            step(300);
+            CHECK(w.nearOn == (part == Part::Near) && w.nfcOn == (part == Part::Nfc));
+            CHECK(w.cameraOn == (part == Part::Camera) && w.micOn == (part == Part::Mic));
+            CHECK(w.wifiOn == (part == Part::Wifi));
+            if (part == Part::Head) w.head = 2;
+            if (part == Part::Near) w.near = 420;
+            if (part == Part::Mic) {
+                step(800);
+                w.sound = 2400;
+                step(100);
+                w.sound = 60;
+            }
+            if (part == Part::Camera) {
+                w.show = 6;
+                w.waving = true;
+            }
+            if (part == Part::Tilt) {
+                w.ax = 0.6f;
+                w.ay = 0.7f;
+            }
+            if (part == Part::Turn) {
+                step(1500);
+                rotate(90);
+            }
+            if (part == Part::Magnet) {
+                for (int k = 0; k <= 45; ++k) {  // 体ごと回すと、磁気の向きが回る
+                    w.mag[0] = -176 + 30 * sinf(k * 0.12f);
+                    w.mag[2] = 32 + 30 * (cosf(k * 0.12f) - 1);
+                    step(20);
+                }
+            }
+            if (part == Part::Remote) ++w.remote;
+            if (part == Part::Nfc) {
+                shot("22_hint1_nfc_none");
+                int before = w.tones;
+                w.card = 3;
+                step(400);
+                CHECK(w.tones == before + 1);  // 見つけたときに1回だけ鳴る
+            }
+            if (part == Part::Led) {
+                tap(150, 120);
+                CHECK(w.led);
+            }
+            if (part == Part::Speaker) {
+                int before = w.tones;
+                w.touching = true;
+                w.x = 200;
+                w.y = 130;
+                step(200);
+                CHECK(w.tones == before + 1);
+            }
+            if (part == Part::Wifi) {
+                shot("22_hint1_wifi_wait");
+                int before = w.tones;
+                w.link = 1;
+                step(200);
+                CHECK(w.tones == before + 1);
+                shot("22_hint1_wifi_joined");
+                w.link = 2;
+            }
+            step(300);
+            shot(name(i).c_str());
+            w.link = 0;
+            w.touching = false;
+            step(40);
+            w.head = 0;
+            w.near = 6;
+            w.show = w.card = 0;
+            w.waving = false;
+            upright();
+        }
+        tap(280, 24);      // 最後の次は最初
+        CHECK(!w.led && !w.wifiOn);
+        tap(40, 24);
+        CHECK(game::scene() == Scene::Hint);
+        auto open = openSensor;
+        open(Part::Mic);
+        step(500);
+        CHECK(w.micOn);
+        tap(40, 24);
+        CHECK(game::scene() == Scene::Hint && !w.micOn);
+        open(Part::Camera);
+        step(500);
+        CHECK(w.cameraOn);
+        tap(40, 24);
+        CHECK(!w.cameraOn);
+        open(Part::Nfc);
+        step(500);
+        CHECK(w.nfcOn);
+        tap(40, 24);
+        CHECK(!w.nfcOn);
+        drag(220, 90);  // 動かしただけでは開かない
+        shot("21_hint1_scrolled");
+        drag(90, 220, 0);   // 勢いよく離すと、しばらく流れる
+        for (int i = 0; i < 4; ++i) drag(220, 70);
+        shot("21_hint1_end");
+        CHECK(!w.wifiOn && !w.nfcOn && !w.cameraOn && !w.micOn);
+        open(Part::Wifi);
+        CHECK(w.wifiOn);
+        step(60000);  // つなぐのに手間取っても、切れない
+        CHECK(w.wifiOn);
+        tap(40, 24);  // 戻ると、電波を止める
+        CHECK(!w.wifiOn && game::scene() == Scene::Hint);
+        w.wifiBroken = true;
+        open(Part::Wifi);
+        shot("22_hint1_wifi_none");
+        CHECK(!w.wifiOn);
+        tap(40, 24);
+        closeHints();
+        CHECK(game::scene() == Scene::Desk);  // 元の画面に帰る
+        CHECK(!game::hasChart());             // 説明書でリモコンや赤と青を試しても、謎は解けない
+        CHECK(w.ruleViolations == 0);
+    });
+    run("ヒント1: カメラもマイクも使えないとき", [] {
+        w.cameraBroken = true;
+        toIntercom();
+        toStudy();
+        openHints();
+        openSensor(ui::Part::Camera);
+        step(300);
+        shot("22_hint1_nocamera");
+        tap(40, 24);
+        closeHints();
+        CHECK(atStudy() && w.ruleViolations == 0);
+    });
+    run("ヒント2: ガイドは初めはオフで、何も出ない。オンにすると、感じ取ったことを印で返す", [] {
+        // 画面の下と左右に、この色の点がいくつあるか
+        auto dots = [](int r, int gr, int b) {
+            int n = 0;
+            for (int y = 60; y < 240; ++y) {
+                for (int x = 0; x < 320; ++x) {
+                    auto c = canvas.readPixelRGB(x, y);
+                    n += abs(c.R8() - r) < 10 && abs(c.G8() - gr) < 10 && abs(c.B8() - b) < 10;
+                }
+            }
+            return n;
+        };
+        auto green = [dots] { return dots(74, 208, 130); };
+        auto gray = [dots] { return dots(70, 74, 80); };
+        auto gold = [dots] { return dots(214, 170, 92); };
+        auto blank = [=] { return green() + gray() + gold() == 0; };
+        auto toggle = [] {
+            openHints();
+            tap(196, 24);
+            step(100);
+            tap(260, 76);
+            step(100);
+        };
+        toIntercom();
+        toStudy();
+        CHECK(!game::guiding());
+        tap(160, 220);
+        authenticate();
+        step(500);
+        w.sound = 1500;
+        step(60);
+        w.sound = 60;
+        step(600);
+        CHECK(blank());         // オフのときは、拍手しても何も出ない
+        trace({{100, 60}, {220, 180}}, 400, false);
+        CHECK(blank());         // 軌跡も見えない
+        w.touching = false;
+        step(600);
+        tap(40, 24);
+        openHints();
+        tap(196, 24);
+        step(100);
+        shot("23_hint2_off");
+        tap(260, 76);
+        step(100);
+        shot("23_hint2_on");
+        CHECK(game::guiding());
+        powerCycle();           // ヒントの画面で電源を切っても残る
+        CHECK(!game::guiding());
+        continueGame();
+        CHECK(game::guiding());
+
+        // 書斎から。何もしなければ何も出ない。軌跡は金色
+        tap(160, 220);
+        boot();
+        white();
+        step(600);
+        CHECK(blank());
+        trace({{100, 60}, {220, 180}, {90, 170}}, 400, false);
+        CHECK(gold() > 300);
+        shot("24_guide_star");
+        w.touching = false;
+        step(700);
+        CHECK(blank());         // 星でなければ消える
+        w.lux = 3;              // 暗くすると丸が3つ
+        step(1500);
+        CHECK(gray() > 600 && green() == 0);
+        shot("24_guide_dark");
+        knock(2);
+        CHECK(gray() > 200 && green() > 400);
+        shot("24_guide_knock");
+        w.lux = 380;
+        step(1200);
+        tap(40, 24);
+
+        // 黒い手帳。1つめと3つめだけ合わせる → 全部合わせる
+        item(2, Scene::Note);
+        tap(160, 220);
+        step(4000);
+        CHECK(blank());
+        play(3600, onBeat(100, {0, 1200, 1700}));
+        CHECK(game::scene() == Scene::Operate && green() > 100 && gray() > 100);
+        shot("24_guide_clap");
+        step(6000);
+        CHECK(blank());         // 叩くのをやめると消える
+        bool full = false;
+        for (int i = 0; i < 40 && game::scene() == Scene::Operate; ++i) {
+            play(240, onBeat(100, {0, 900, 1200}));
+        }
+        // play は区切ると光の始まりを見失うので、続けて叩く
+        play(9000, [&](int t) {
+            if (green() > 1200 && gray() == 0) {
+                if (!full) shot("24_guide_clap_all");
+                full = true;
+            }
+            return onBeat(100)(t);
+        });
+        CHECK(game::hasClue(3));
+        CHECK(full);            // 解ける前に、すべて緑になったところが見える
+        step(6000);
+        tap(160, 120);
+
+        // カセット。横にすると丸が10個。1秒ごとに緑になり、動かすとやり直し
+        item(0, Scene::Tape);
+        tap(160, 220);
+        step(500);
+        pose(0.98f, 0.05f, 0.1f);
+        step(5300);
+        CHECK(green() > 400 && gray() > 400);
+        shot("24_guide_sleep");
+        pose(0.8f, 0.05f, 0.6f);
+        step(200);
+        CHECK(green() == 0 && gray() > 800);
+        upright();
+        step(200);
+        CHECK(blank());
+        tap(40, 24);
+        tap(40, 24);
+
+        // タロット。逆さにするとベージュの丸が現れ、ライトが近づくと広がる
+        item(3, Scene::Tarot);
+        tap(160, 220);
+        step(500);
+        auto lit = [] {
+            int n = 0;
+            for (int x = 0; x < 320; ++x) n += canvas.readPixel(x, 120) != TFT_BLACK;
+            return n;
+        };
+        CHECK(lit() == 0);
+        pose(0.05f, -0.97f, 0.1f);
+        step(1500);
+        int small = lit();
+        CHECK(small > 60 && small < 130);
+        shot("24_guide_tarot");
+        w.lux = 900;
+        step(400);
+        CHECK(lit() > small + 60);
+        shot("24_guide_tarot_light");
+        w.lux = 380;
+        upright();
+        step(400);
+        CHECK(lit() == 0);
+        tap(40, 24);
+        tap(40, 24);
+
+        // 3Dメガネ。赤だけ写すと、赤の輪だけが満ちる
+        item(6, Scene::Glasses);
+        tap(160, 220);
+        step(1500);
+        shot("24_guide_glasses");
+        CHECK(dots(230, 50, 45) == 0);
+        w.show = 2;
+        step(1000);
+        CHECK(dots(230, 50, 45) > 500 && dots(50, 110, 240) == 0);
+        shot("24_guide_glasses_red");
+        w.show = 0;
+        step(200);
+        tap(40, 24);
+        tap(40, 24);
+
+        item(7, Scene::Book);
+        tap(160, 220);
+        step(600);
+        shot("24_guide_remote");
+        tap(40, 24);
+        tap(40, 24);
+
+        // 古い金庫。90度回すごとに緑の点が1つ増える。順番が合っているかどうかは、印からはわからない
+        item(5, Scene::Safe);
+        tap(160, 220);
+        step(1500);
+        CHECK(blank());
+        rotate(40);
+        CHECK(blank());         // 90度に届くまでは増えない
+        rotate(50);
+        int one = green();
+        CHECK(one > 100 && gray() == 0);
+        shot("24_guide_turn_1");
+        rotate(-180);
+        CHECK(green() == one * 3);
+        shot("24_guide_turn_3");
+        rotate(90);             // 間違えても減らない
+        CHECK(green() == one * 4 && gray() + gold() == 0);
+        for (int i = 0; i < 6; ++i) rotate(i % 2 ? 90 : -90);
+        CHECK(green() == one * 8);
+        shot("24_guide_turn_8");
+        rotate(-270);
+        rotate(180);
+        CHECK(game::hasClue(0));
+        step(6000);
+        tap(160, 120);
+
+        // 品を調べてから操作したら、ほかの品の印は出ない
+        item(3, Scene::Tarot);
+        tap(160, 220);
+        step(500);
+        trace({{100, 60}, {220, 180}}, 400, false);
+        CHECK(blank());
+        w.touching = false;
+        step(700);
+        pose(0.98f, 0.05f, 0.1f);
+        step(2000);
+        CHECK(blank());
+        upright();
+        step(300);
+        tap(40, 24);
+        tap(40, 24);
+        toggle();
+        CHECK(!game::guiding());
+        CHECK(w.ruleViolations == 0);
+    });
+    run("ヒント3: 解答動画のQRコード。歯車を押し続けると、進行役の早送りになる", [] {
+        toIntercom();
+        toStudy();
+        openHints();
+        tap(272, 24);
+        step(100);
+        CHECK(game::scene() == Scene::Hint);
+        shot("25_hint3");
+        CHECK(canvas.readPixel(14, 54) == TFT_WHITE);
+        closeHints();
+        CHECK(atStudy());
+        w.touching = true;
+        w.x = 300;
+        w.y = 20;
+        step(2800);
+        CHECK(atStudy());   // 触れている間は開かない
+        step(400);
+        CHECK(game::scene() == Scene::Clue);
+        w.touching = false;
+    });
+    run("言語: 初めは選ぶ画面が出る。選んだ言語は残る。続きがあっても、タイトルから変えられる", [] {
+        w.language = -1;
+        game::begin(&canvas);
+        step(500);
+        shot("00_language");
+        CHECK(game::scene() == Scene::Language);
+        tap(160, 70);  // ボタンの外では決まらない
+        CHECK(game::scene() == Scene::Language && w.language == -1);
+        tap(160, 137);
+        CHECK(game::scene() == Scene::Title && w.language == int(Lang::En) && english());
+        const std::string dir = std::exchange(shotDir, "");  // ほかの画面を、もう一方の言語で上書きしない
+        game::begin(&canvas);  // 入れ直しても聞かない
+        CHECK(game::scene() == Scene::Title && english());
+        toIntercom();
+        toStudy();
+        auto kept = w.saved;
+        game::begin(&canvas);
+        step(200);
+        tap(292, 24);  // タイトルの歯車
+        CHECK(game::scene() == Scene::Settings);
+        step(100);
+        shotDir = dir;
+        shot("26_settings_title");
+        shotDir.clear();
+        tap(160, 205);  // ヒントのボタンは、書斎に入るまで出ない
+        CHECK(game::scene() == Scene::Settings);
+        tap(64, 96);
+        CHECK(game::scene() == Scene::Settings && w.language == int(Lang::Ja) && !english());
+        CHECK(w.saved == kept);
+        tap(40, 24);
+        CHECK(game::scene() == Scene::Title);
+        continueGame();
+        CHECK(atStudy());
+        // 遊んでいる途中でも変えられる。元の画面に帰り、手に入れたものも残る
+        enterRoom(Scene::Shelf);
+        kept = w.saved;
+        tap(292, 24);
+        step(100);
+        shotDir = dir;
+        shot("26_settings");
+        shotDir.clear();
+        tap(256, 96);
+        CHECK(korean() && w.language == int(Lang::Ko));
+        tap(112, 144);
+        CHECK(lang == Lang::Zh && w.language == int(Lang::Zh));
+        tap(208, 144);
+        CHECK(lang == Lang::Tw && w.language == int(Lang::Tw));
+        tap(160, 96);
+        CHECK(english() && w.language == int(Lang::En));
+        tap(40, 24);
+        CHECK(game::scene() == Scene::Shelf && w.saved == kept);
+        shotDir = dir;
+    });
+    run("別の物語: 本編を終えるまでは選べない。文は、どれも画面に収まり、書体に字がある", [] {
+        step(200);
+        tap(60, 24);
+        CHECK(game::scene() == Scene::Prologue);
+        auto pages = [](const Page* p, int n) {
+            for (int i = 0; i < n; ++i) {
+                checkFits(p[i].text);
+                hasGlyphs(p[i].who, kFontS);
+            }
+        };
+        for (const extra::Tale& t : extra::kTales) {
+            pages(t.opening, t.openings);
+            pages(t.ending, t.endings);
+            hasGlyphs(t.title, kFontUiS);
+            canvas.setFont(kFontS);
+            fits(t.title, 145, 3);
+            for (int i = 0; i < t.count; ++i) {
+                pages(t.trials[i].before, t.trials[i].befores);
+                pages(t.trials[i].after, t.trials[i].afters);
+                for (const Tr& h : t.trials[i].hints) checkFits(h);
+                canvas.setFont(kFontUiS);
+                CHECK(canvas.textWidth(t.trials[i].name) <= 212);
+            }
+        }
+        pages(extra::post::kWonder, 1);
+        canvas.setFont(kFontUiS);
+        CHECK(canvas.textWidth(extra::kMenu) <= 96);
+        CHECK(canvas.textWidth(extra::kMenuHelp) <= 228);
+        CHECK(canvas.textWidth(extra::kByTouch) <= 172);
+        CHECK(canvas.textWidth(extra::post::kNod) <= 132);
+        for (const Tr& h : extra::kTouchHelp) CHECK(canvas.textWidth(h) <= 300);
+        canvas.setFont(kFontM);
+        for (const Tr& h : extra::post::kReport) CHECK(canvas.textWidth(h) <= 312);
+        for (const Tr& h : extra::post::kHidden) CHECK(canvas.textWidth(h) <= 260);
+    });
+    run("別の物語（Claude 版）: センサーで最後まで", [] { playTale(0, false, {2, 0, 3, 1}); });
+    run("別の物語（Claude 版）: 画面の操作だけで最後まで", [] { playTale(0, true); });
+    run("別の物語（ChatGPT 版）: センサーで最後まで", [] { playTale(1, false); });
+    run("別の物語（ChatGPT 版）: 画面の操作だけで最後まで", [] { playTale(1, true); });
+    run("別の物語: 途中でやめても続きから。本編の記録は変わらない。体を回しても鉄の星に届く", [] {
+        toIntercom();
+        toStudy();
+        auto kept = w.saved;
+        CHECK(!kept.empty());
+        openExtras();
+        tap(80, 140);
+        readTalk();
+        tap(100, 91 + 3 * 40);
+        readTalk();
+        rotate(60);
+        CHECK(!solvedNow());
+        w.neck = 170;                // 首だけがずれた
+        rotate(config::kStarDeg - 60);
+        step(1500);
+        CHECK(game::talePart() == kSolved || game::talePart() == kTalk);
+        CHECK(!w.homing);
+        step(1500);
+        readTalk();
+        step(1500);
+        CHECK(fabsf(w.neck - 140) < 3);  // 置いた後で、正面に戻る
+        CHECK(game::talePart() == kShelf);
+        game::begin(&canvas);            // 電源を入れ直す
+        step(200);
+        tap(60, 24);
+        tap(80, 140);
+        CHECK(game::scene() == Scene::Extras);  // 続きからか、初めからかを聞く
+        step(400);
+        shot("x0_extras_continue");
+        tap(86, 216);
+        CHECK(game::scene() == Scene::Tale && game::talePart() == kShelf);
+        tap(100, 91);                    // 仕掛けの途中で戻ると、棚に帰る
+        readTalk();
+        CHECK(w.micOn || game::talePart() == kTrial);
+        step(1000);
+        CHECK(w.micOn);
+        tap(40, 24);
+        CHECK(game::talePart() == kShelf && !w.micOn);
+        tap(40, 24);
+        CHECK(game::scene() == Scene::Extras);
+        tap(40, 24);
+        CHECK(game::scene() == Scene::Title && w.saved == kept);
+        continueGame();
+        CHECK(atStudy() && w.saved == kept);
+        CHECK(w.ruleViolations == 0);
+    });
+    run("別の物語: 初めから暗い部屋では、画面での操作をすすめる", [] {
+        openExtras();
+        tap(236, 140);
+        w.lux = 5;
+        readTalk();
+        step(1500);
+        CHECK(game::talePart() == kTrial);
+        shot("x21_dark");
+        tap(160, 210);
+        step(500);
+        slide(212, 213, 82, 2500);
+        step(2200);
+        CHECK(solvedNow());
+    });
+    run("進行役の早送り", [] {
+        for (int i = 0; i < 70 && game::scene() != Scene::Finale; ++i) {
+            w.touching = true;
+            w.x = 310;
+            w.y = 10;
+            step(3200);
+            w.touching = false;
+            step(8200);
+        }
+        CHECK(game::scene() == Scene::Finale);
+        CHECK(w.extra == 1);         // 別の物語が選べるようになる
+        CHECK(w.ruleViolations == 0);
+    });
+
+    printf("%s\n", failures ? "NG" : "ALL OK");
+    return failures ? 1 : 0;
+}
