@@ -1,4 +1,4 @@
-// AI が書いた3つの物語を遊ぶ部分。文は src/extra.h。
+// AI が書いた4つの物語を遊ぶ部分。文は src/extra.h。
 // 画面を描く道具などを共用するので、game.cpp の無名の名前空間の中から読み込む。
 
 using extra::Play;
@@ -7,6 +7,7 @@ using extra::Trial;
 namespace post = extra::post;
 namespace midnight = extra::midnight;
 namespace station = extra::station;
+namespace table = extra::table;
 
 enum class At { Talk, Shelf, Trial, Solved, Change, Card };  // 物語のどこにいるか
 enum class Then { Advance, Trial, Change, Card };            // 会話が終わったら進む先
@@ -182,6 +183,29 @@ void openMarks() {
     }
 }
 
+// 朝の食卓の仕掛けの状態
+struct {
+    uint32_t midFor;        // 真ん中に触れ続けている時間
+    bool crushed, both;
+    int pull[2], from, side; // 画面で操作するとき。左右のはしを引いた長さ / 触れ始めた所 / つかんでいるはし
+    bool held;
+} sail;
+struct {
+    bool on, topped;
+    float low, high, water;  // 動いている所の、いちばん低かった行と高かった行 / 絵の中の水の高さ 0-3
+    uint32_t at, last, topAt, splashAt, looked;
+    int fromY;
+} tide;
+struct {
+    bool known, wrong;
+    float base, roll;
+} bow;
+struct {
+    bool close, spoiled;     // 手が近くにある / 触れたか長すぎたので、数えない
+    uint32_t closeAt, lastAt, shutAt;
+    float open;              // 戸の開き具合 0-1
+} knock;
+
 void closeSense() {
     hal::micEnd();
     hal::nearEnd();
@@ -198,7 +222,7 @@ void openSense() {
     hand = {};
     hand.base = 2047;
     Play p = trial().play;
-    if (!byTouch && (p == Play::Glow || p == Play::Boat)) hal::nearBegin();
+    if (!byTouch && (p == Play::Glow || p == Play::Boat || p == Play::Knock)) hal::nearBegin();
     yawAt = yawStillAt = hal::now();
     if (p == Play::Frogs) {  // 手がかりを読み直した後は、お手本から
         stage = 0;
@@ -213,11 +237,18 @@ void openSense() {
         rail.dragging = false;
         rail.wrongAt = 0;
     }
-    if (p == Play::Signal) memset(&eye, 0, sizeof(eye));
+    if (p == Play::Signal || p == Play::Tide) memset(&eye, 0, sizeof(eye));
+    if (p == Play::Tide) tide = {};
+    if (p == Play::Sail) sail = {};
+    if (p == Play::Bow) bow = {};
+    if (p == Play::Knock) {  // 手がかりを読み直した後は、数え直す
+        knock = {};
+        stage = 0;
+    }
     if (byTouch) return;
     if (p == Play::Gate) sense.nfc = hal::nfcBegin();
     if (p == Play::Crossing) remoteSeen = hal::remoteCount();
-    if (p == Play::Signal && (sense.camera = hal::cameraBegin())) {
+    if ((p == Play::Signal || p == Play::Tide) && (sense.camera = hal::cameraBegin())) {
         hal::cameraAutoColor(true);
         camFrames = 0;
     }
@@ -234,7 +265,7 @@ bool tapped(const Rect& r) {
 // 画面で操作するとき、絵に触れているか。上のボタンは除く
 bool onPicture() { return byTouch && hal::touch().down && hal::touch().y > 46; }
 
-void listen() {
+void listen(int minRms = config::kBreathMinRms) {
     uint32_t now = hal::now();
     if (byTouch) {
         if (onPicture()) ear.windAt = now;
@@ -252,9 +283,9 @@ void listen() {
     int all = 0, loud = 0;
     while (hal::micPoll(c)) {
         if (c.index < 15) continue;  // 動き始めは雑音が入る
-        if (ear.noise < 0) ear.noise = std::min<float>(c.rms, config::kBreathMinRms / 2);
+        if (ear.noise < 0) ear.noise = std::min<float>(c.rms, minRms / 2);
         ++all;
-        if (c.rms >= std::max<float>(config::kBreathMinRms, ear.noise * config::kBreathOverNoise)) {
+        if (c.rms >= std::max<float>(minRms, ear.noise * config::kBreathOverNoise)) {
             ++loud;
             ear.noise += (c.rms - ear.noise) * 0.002f;  // うるさい部屋には、少しずつ慣れる
         } else {
@@ -265,7 +296,7 @@ void listen() {
     if (all && loud * 10 >= all * 4) ear.windAt = now;
 }
 
-void feelHand(float touched) {
+void feelHand(float touched, float follow = 0.4f) {
     uint32_t now = hal::now();
     float to = touched;
     if (!byTouch) {
@@ -273,7 +304,7 @@ void feelHand(float touched) {
         if (now - senseAt > 200) hand.base = std::min(hand.base, n);  // 測り始めの値は使わない
         to = std::min(1.0f, sqrtf(std::max(0, n - hand.base) / 1500.0f));
     }
-    hand.v += (to - hand.v) * 0.4f;
+    hand.v += (to - hand.v) * follow;
     if (now - hand.pastAt < 50) return;
     hand.pastAt = now;
     std::copy(hand.past + 1, std::end(hand.past), hand.past);
@@ -1035,7 +1066,9 @@ void drawRails(bool gold) {
     }
 }
 // 仕掛けを解いた後の会話でも、点いた明かりやつながった線路を、絵に重ねる
+void changeTable(hal::Picture p);
 void lightStation(hal::Picture p) {
+    if (taleIndex == 3) changeTable(p);
     auto done = [](int i) { return taleIndex == 2 && trialDone(i); };
     if (p == hal::Picture::Gate && done(0)) addLight(kGateLampX, kGateLampY - picturePan(p), 46, rgb(90, 255, 140), 0.9f);
     if (p == hal::Picture::Signal && done(1)) {
@@ -1119,6 +1152,370 @@ bool playLine(uint32_t) {
     return stage && now - stageAt > 1100;
 }
 
+// ---- ここから Muse 版（朝の食卓の海）----
+// 絵を少し下げて、上のボタンに大事な所が隠れないようにする
+constexpr int kLower = 42;
+void lowerPicture() {
+    memmove(row(kLower), row(0), (240 - kLower) * kRowBytes);
+    g->fillRect(0, 0, 320, kLower, kUiBg);
+}
+// 絵を z 倍に広げて敷く。絵の中の (sx, sy) を、画面の (dx, dy) に置く
+void drawZoom(hal::Picture p, float z, float sx, float sy, float dx, float dy) {
+    const auto* from = reinterpret_cast<const uint16_t*>(openPicture(p));
+    if (!from) return;
+    int column[320];
+    for (int x = 0; x < 320; ++x) column[x] = std::max(0, std::min(319, int(sx + (x - dx) / z)));
+    for (int y = 0; y < 240; ++y) {
+        const uint16_t* line = from + std::max(0, std::min(239, int(sy + (y - dy) / z))) * 320;
+        auto* to = reinterpret_cast<uint16_t*>(row(y));
+        for (int x = 0; x < 320; ++x) to[x] = line[column[x]];
+    }
+}
+
+// くっついた帆のはし。頭の前と後ろに同時に触れて、しばらく待つ。真ん中は空けておく
+constexpr Spot kSailEnd[2] = {{154, 46 + kLower}, {226, 40 + kLower}};
+bool playSail(uint32_t dt) {
+    uint32_t now = hal::now();
+    auto t = hal::touch();
+    int side = 0;  // 触れているはし。1=前（左） 2=後ろ（右）
+    if (stage) {
+        gauge = 1;
+    } else if (byTouch) {
+        if (t.down && t.pressed) {
+            sail.held = false;
+            for (int i = 0; i < 2; ++i) {
+                int x = kSailEnd[i].x + (i ? sail.pull[i] : -sail.pull[i]);
+                if (hypotf(t.x - x, t.y - kSailEnd[i].y) > 40 || (i && sail.held && t.x < 190)) continue;
+                sail.held = true;
+                sail.side = i;
+                sail.from = t.x - (i ? sail.pull[i] : -sail.pull[i]);
+            }
+        }
+        if (!t.down) sail.held = false;
+        if (sail.held) sail.pull[sail.side] = std::max(0, std::min(50, (t.x - sail.from) * (sail.side ? 1 : -1)));
+        gauge = (sail.pull[0] + sail.pull[1]) / 100.0f;
+    } else {
+        int h = hal::head();
+        sail.midFor = h & 2 ? sail.midFor + dt : 0;
+        bool crushed = sail.midFor > 150, both = (h & 5) == 5 && !(h & 2);
+        if (crushed && !sail.crushed && now - senseAt > 400) hal::tone(150, 200);
+        if (both && !sail.both) hal::log("sail both");
+        if (both && !sail.both && gauge < 0.1f) hal::tone(523, 90);
+        sail.crushed = crushed;
+        sail.both = both;
+        side = crushed ? 0 : (h & 1) | (h & 4) >> 1;
+        gauge = crushed ? 0 : both ? std::min(1.0f, gauge + dt / 1500.0f) : toward(gauge, 0, dt / 1200.0f);
+    }
+    if (!stage && gauge >= 0.99f) {
+        stage = 1;
+        stageAt = now;
+        hal::tone(784, 160);
+    }
+    drawMixed(hal::Picture::Pocha, hal::Picture::PochaOpen, stage ? 1 : gauge * 0.8f);
+    lowerPicture();
+    for (int i = 0; i < 2 && !stage; ++i) {
+        int x = kSailEnd[i].x + (i ? 1 : -1) * (byTouch ? sail.pull[i] : int(50 * gauge));
+        if (byTouch) {
+            addLight(x, kSailEnd[i].y, 26, rgb(255, 220, 120), 0.7f);
+            g->fillSmoothCircle(x, kSailEnd[i].y, 9, kInk);
+            g->fillSmoothCircle(x, kSailEnd[i].y, 7, kGold);
+        } else if (side >> i & 1) {
+            addLight(x, kSailEnd[i].y, 30, rgb(255, 170, 90), 0.9f);
+        }
+    }
+    taleLed(sail.crushed ? 0 : stage ? rgb(255, 150, 110) : dim(rgb(255, 110, 80), side == 3 || byTouch ? 0.3f + 0.7f * gauge : side ? 0.2f : 0));
+    return stage && now - stageAt > 700;
+}
+
+// 満ちてくる海。カメラの前で、手や紙を下から上へ上げて、少し止める。3回
+void raiseWater(float to, uint32_t dt) {
+    tide.water = toward(tide.water, to, dt / (to > tide.water ? 500.0f : 900.0f));
+    uint32_t now = hal::now();
+    drawPicture(hal::Picture::Shallow);
+    const auto* wet = openPicture(hal::Picture::PochaOpen);
+    if (!wet) return;
+    float k = tide.water / 3;  // 3つ目で、絵のいちばん上まで満ちる
+    float line = k < 0.67f ? 196 - k / 0.67f * 66 : 130 - (k - 0.67f) / 0.33f * 140;
+    for (int x = 0; x < 320; ++x) {
+        int y0 = int(line + 3 * sinf(x / 17.0f + now / 420.0f) + 2 * sinf(x / 7.0f - now / 300.0f));
+        for (int y = std::max(0, y0); y < 240; ++y) {
+            auto* to16 = reinterpret_cast<uint16_t*>(row(y)) + x;
+            *to16 = y < y0 + 3 ? 0xFFFF : reinterpret_cast<const uint16_t*>(wet)[y * 320 + x];  // 波がしら
+        }
+    }
+}
+// 手が上がったか。動いたマスのうち、上から4分の1にあたる行を、手の先とみなす
+void watchRise() {
+    uint32_t now = hal::now();
+    if (now - tide.looked < 80 || !hal::cameraReady()) return;
+    const uint8_t* f = hal::cameraFrame();
+    if (!f) return;
+    tide.looked = now;
+    analyze(f);
+    if (hintsSeen >= 2) {  // ヒントを2つ見た後は、映っているものも見せる
+        const auto* p = reinterpret_cast<const uint16_t*>(f);
+        for (int i = 0; i < 60 * 80; ++i) eye.view[i] = p[i / 80 * 4 * hal::kCamW + i % 80 * 4];
+    }
+    if (now - senseAt < 1200) return;
+    eye.dark = camMean < config::kSignalDark;
+    if (tide.on && now - tide.last > 1500 && !tide.topped) tide.on = false;
+    if (movingCells < config::kTideCells || movingCells > kGridW * kGridH * 3 / 4) return;
+    int seen = 0;
+    float y = kGridH;
+    for (int i = 0; i < kGridW * kGridH; ++i) {
+        if (moving[i] && ++seen * 4 >= movingCells) {
+            y = i / kGridW;
+            break;
+        }
+    }
+    tide.last = now;
+    if (!tide.on || (!tide.topped && y > tide.low)) {  // いちばん低い所から数える
+        tide.on = true;
+        tide.topped = false;
+        tide.low = tide.high = y;
+        tide.at = now;
+    }
+    tide.high = std::min(tide.high, y);
+    if (!tide.topped && tide.low >= config::kTideLow && tide.high <= config::kTideHigh) {
+        bool fast = now - tide.at < config::kTideFastMs;
+        hal::log("tide %s %d->%d in %d", fast ? "too fast" : "up", int(tide.low), int(tide.high), int(now - tide.at));
+        if (fast) {
+            tide.on = false;
+            tide.splashAt = now;
+        } else {
+            tide.topped = true;
+            tide.topAt = now;
+        }
+    } else if (tide.topped && y > tide.high + 3) {  // 止めずに下ろした
+        hal::log("tide fell after %d", int(now - tide.topAt));
+        tide.on = tide.topped = false;
+        tide.splashAt = now;
+    }
+}
+bool playTide(uint32_t dt) {
+    uint32_t now = hal::now();
+    auto t = hal::touch();
+    bool filled = false;
+    float partly = 0;
+    if (stage < 3) {
+        if (byTouch) {
+            if (t.pressed) tide.fromY = t.y > 130 ? t.y : 0;
+            if (t.down && tide.fromY) {
+                partly = std::max(0.0f, std::min(1.0f, (tide.fromY - t.y) / 90.0f));
+                if (partly >= 1) {
+                    filled = true;
+                    tide.fromY = 0;
+                }
+            }
+        } else if (sense.camera) {
+            watchRise();
+            if (tide.on) partly = tide.topped ? 0.9f : tide.low >= config::kTideLow ? std::min(0.8f, (tide.low - tide.high) / kGridH) : 0;
+            if (tide.topped && now - tide.topAt >= config::kTideHoldMs) {
+                filled = true;
+                tide.on = tide.topped = false;
+            }
+        }
+    }
+    if (filled) {
+        constexpr int kTones[] = {392, 494, 587};
+        hal::tone(kTones[stage++], 260);
+        stageAt = now;
+    }
+    gauge = stage / 3.0f;
+    raiseWater(stage + partly, dt);
+    if (tide.splashAt && now - tide.splashAt < 500) {  // 水しぶき
+        float k = (now - tide.splashAt) / 500.0f;
+        for (int i = 0; i < 9; ++i) g->fillCircle(40 + i * 30, 190 - int(sinf(k * float(M_PI)) * (18 + i * 7 % 20)), 3, rgb(150, 200, 240));
+    }
+    if (!byTouch && sense.camera && hintsSeen >= 2 && stage < 3) {
+        for (int y = 0; y < 60; ++y) memcpy(row(172 + y) + 232 * 2, eye.view + y * 80, 80 * 2);
+        g->drawRect(231, 171, 82, 62, kGold);
+    }
+    if (!byTouch && sense.camera && eye.dark && stage < 3) {
+        g->setFont(kFontUiS);
+        g->fillRoundRect(8, 210, g->textWidth(station::kDark) + 16, 22, 5, kUiBg);
+        g->setTextColor(kText);
+        g->drawString(station::kDark, 16, 213);
+    }
+    taleLed(dim(rgb(50, 130, 255), 0.1f + tide.water * 0.3f));
+    return stage == 3 && now - stageAt > 1500;
+}
+
+// しおりの橋。台座ごと持って手前へ傾け、おじぎをしたまま、くぐりぬける
+constexpr float kBoatX = 158, kBoatY = 130;  // 絵の中の船の位置
+bool playBow(uint32_t dt) {
+    uint32_t now = hal::now();
+    auto t = hal::touch();
+    bool down = false, wrong = false;
+    float sway = 0;
+    if (byTouch) {
+        down = onPicture() && t.y > 176;
+    } else {
+        hal::Accel a = hal::accel();
+        float front = atan2f(-a.z, std::max(0.2f, a.y)) * 180 / float(M_PI), side = atan2f(a.x, std::max(0.2f, a.y)) * 180 / float(M_PI);
+        if (!bow.known) {
+            bow.known = true;
+            bow.base = std::max(-20.0f, std::min(5.0f, front));
+        }
+        float lean = front - bow.base;
+        bow.roll += (side - bow.roll) * 0.3f;
+        sway = bow.roll;
+        bool tilted = fabsf(side) > 20;
+        down = !tilted && lean >= config::kBowDeg && lean <= config::kBowMaxDeg;
+        wrong = tilted || lean < -config::kBowDeg || lean > config::kBowMaxDeg;
+        if (down && !stage) hal::log("bow front=%d base=%d side=%d", int(front), int(bow.base), int(side));
+    }
+    if (wrong && !bow.wrong) hal::tone(150, 180);
+    bow.wrong = wrong;
+    if (down) gauge = std::min(1.0f, gauge + dt / 3000.0f);
+    if (int(gauge * 3 + 0.01f) > stage) {
+        constexpr int kTones[] = {440, 523, 659};
+        hal::tone(kTones[std::min(2, stage++)], 200);
+        stageAt = now;
+    }
+    // 進むほど橋に近づき、橋は頭の上へ流れていく
+    float z = 1 + 0.6f * gauge, shake = wrong ? sinf(now / 25.0f) * 4 : 0;
+    drawZoom(hal::Picture::Bridge, z, kBoatX, kBoatY, kBoatX + shake + std::max(-20.0f, std::min(20.0f, sway)) * 0.5f, kBoatY + 4 * sinf(now / 600.0f) + (down ? 10 : 0));
+    taleLed(wrong ? rgb(170, 120, 0) : dim(rgb(90, 220, 120), down ? 0.3f + 0.7f * gauge : 0.3f * gauge));
+    return stage >= 3 && now - stageAt > 500;
+}
+
+// 湯気の海。静かにしていると晴れてくる。マイクを使っている間は、音を出さない
+constexpr int kEarX = 160, kEarY = 184;
+bool playHush(uint32_t dt) {
+    static int lastX, lastY;
+    uint32_t now = hal::now();
+    auto t = hal::touch();
+    bool quiet = false, loud = false;
+    if (stage) {  // スプーンの音が、とん、とん、と2回届く
+        if (stage < 3 && now - stageAt > (stage == 1 ? 350u : 480u)) {
+            hal::tone(config::kSpoonHz, 90);
+            ++stage;
+            stageAt = now;
+        }
+    } else if (byTouch) {
+        bool held = t.down && hypotf(t.x - kEarX, t.y - kEarY) < 40;
+        if (t.pressed || (held && hypotf(t.x - lastX, t.y - lastY) > 12)) {
+            loud = held && !t.pressed;
+            ear.loudAt = now;
+            lastX = t.x;
+            lastY = t.y;
+        }
+        quiet = held && now - ear.loudAt > 300;
+    } else {
+        listen(config::kHushRms);
+        loud = ear.loudAt && now - ear.loudAt < 1000;
+        quiet = ear.on && !loud && now - senseAt > 2500;
+    }
+    if (quiet) gauge += dt / 5000.0f;  // 音がしても、たまった分は減らない
+    if (!stage && gauge >= 1) {
+        gauge = 1;
+        closeSense();
+        stage = 1;
+        stageAt = now;
+    }
+    drawMixed(hal::Picture::Steam, hal::Picture::SteamWay, gauge);
+    lowerPicture();
+    float thick = (1 - gauge) * (loud ? 0.26f : 0.08f);  // ゆれる湯気。音がすると渦を巻く
+    for (int i = 0; i < 6 && !stage; ++i) {
+        float a = now / (loud ? 160.0f : 1100.0f) + i * 1.05f;
+        addLight(215 + int(cosf(a) * (loud ? 62 : 80)), 110 + int(sinf(a * (loud ? 1 : 1.3f)) * 42), 46, rgb(255, 255, 255), thick);
+    }
+    if (byTouch && !stage) {
+        g->fillSmoothCircle(kEarX, kEarY, 24, kInk);
+        g->fillSmoothCircle(kEarX, kEarY, 21, rgb(255, 232, 214));
+        for (int r = 11; r <= 13; ++r) g->drawArc(kEarX, kEarY - 2, r, r, 180, 60, rgb(150, 90, 70));
+        g->drawArc(kEarX - 1, kEarY, 6, 5, 200, 40, rgb(150, 90, 70));
+        g->drawLine(kEarX + 5, kEarY + 9, kEarX - 2, kEarY + 15, rgb(150, 90, 70));
+    }
+    taleLed(dim(rgb(220, 220, 220), loud ? 0.1f : gauge));
+    return stage == 3 && now - stageAt > 700;
+}
+
+// 港の戸。触れずに手を2回近づけて離し、そのまま待つ。3回目を近づけると、数え直し
+constexpr int kDoorL = 90, kDoorR = 230, kDoorTop = 50, kDoorBottom = 166, kDoorMid = 160;  // 絵の中の戸
+void drawDoor(float open, int y0, int shake) {  // y0 は、絵の上端を置いた高さ
+    const auto* from = reinterpret_cast<const uint16_t*>(openPicture(hal::Picture::Harbor));
+    if (!from || (open <= 0 && !shake)) return;
+    int gap = int((kDoorMid - kDoorL - 12) * std::min(1.0f, open)), wide = kDoorMid - kDoorL - gap;
+    for (int y = kDoorTop; y < kDoorBottom; ++y) {
+        int at = y + y0;
+        if (at < 0 || at >= 240) continue;
+        auto* to = reinterpret_cast<uint16_t*>(row(at));
+        const uint16_t* line = from + y * 320;
+        for (int x = kDoorMid - gap; x < kDoorMid + gap; ++x) {  // すき間からもれる朝の光
+            float k = 1 - fabsf(x - kDoorMid) / (gap + 1.0f);
+            to[x] = __builtin_bswap16(uint16_t(31 << 11 | (54 + int(8 * k)) << 5 | (16 + int(12 * k))));
+        }
+        for (int i = 0; i < wide; ++i) {
+            int sx = i * (kDoorMid - kDoorL) / wide;
+            to[kDoorL + i + shake] = line[kDoorL + sx];
+            to[kDoorR - 1 - i + shake] = line[kDoorR - 1 - sx];
+        }
+    }
+}
+bool playKnock(uint32_t dt) {
+    uint32_t now = hal::now();
+    auto t = hal::touch();
+    bool counted = false;
+    if (stage < 3) {
+        if (byTouch) {
+            counted = onPicture() && t.pressed && t.x > kDoorL - 10 && t.x < kDoorR + 10 && t.y > kDoorTop + kLower;
+        } else {
+            feelHand(0, 0.7f);
+            bool near = knock.close ? hand.v > config::kNearFelt : hand.v > config::kKnockNear;
+            if (near && !knock.close) {
+                knock.closeAt = now;
+                knock.spoiled = now - senseAt < 500;
+            }
+            if (near && (hand.v > config::kNearTouch || t.down || now - knock.closeAt > config::kKnockLongMs)) knock.spoiled = true;
+            if (!near && knock.close) {
+                hal::log("knock %d ms spoiled=%d", int(now - knock.closeAt), knock.spoiled);
+                counted = !knock.spoiled;
+            }
+            knock.close = near;
+            if (near && stage == 2) counted = !knock.shutAt;  // 待てずに、もう一度近づけた
+        }
+        if (knock.shutAt) {  // 閉まった戸は、手を離して少し待つと、また数え始める
+            if (counted || knock.close) knock.shutAt = now;
+            else if (now - knock.shutAt > 1500) knock.shutAt = 0;
+            counted = false;
+        }
+    }
+    if (counted && stage < 2) {
+        hal::tone(config::kSpoonHz, 90);
+        knock.lastAt = now;
+        ++stage;
+    } else if (counted) {
+        hal::tone(150, 220);
+        knock.shutAt = knock.lastAt = now;
+        stage = 0;
+    } else if (stage == 1 && now - knock.lastAt > 4000) {
+        stage = 0;  // 1回だけなら、そのうち忘れる
+    } else if (stage == 2 && !knock.close && now - knock.lastAt > config::kKnockWaitMs) {
+        stage = 3;
+        stageAt = now;
+    }
+    bool waiting = stage == 2;
+    float wait = waiting ? std::min(1.0f, (now - knock.lastAt) / float(config::kKnockWaitMs)) : 0;
+    knock.open = toward(knock.open, stage == 3 ? 1 : 0.1f * wait, dt / (stage == 3 ? 1000.0f : 500.0f));
+    gauge = stage == 3 ? 1 : stage / 3.0f + wait / 3;
+    uint32_t since = now - knock.lastAt;
+    drawPicture(hal::Picture::Harbor);
+    lowerPicture();
+    drawDoor(knock.open, kLower, knock.lastAt && since < 260 ? int(sinf(since / 20.0f) * 3) : 0);
+    for (int i = 0; i < stage && stage < 3; ++i) {  // 叩いた数だけ、波紋が残る
+        float r = 14 + i * 12 + (i == stage - 1 ? std::min(1.0f, since / 300.0f) * 4 : 4);
+        for (int w = 0; w < 2; ++w) g->drawEllipse(250, 212, int(r) + w, int(r * 0.4f) + w, rgb(70, 130, 190));
+    }
+    taleLed(knock.shutAt ? rgb(120, 60, 0) : dim(rgb(255, 190, 90), gauge));
+    return stage == 3 && now - stageAt > 1300;
+}
+// 仕掛けを解いた後の会話で、開いた戸を見せる
+void changeTable(hal::Picture p) {
+    if (p == hal::Picture::Harbor && trialDone(4)) drawDoor(1, -picturePan(p), 0);
+}
+
 bool playTrial(uint32_t dt) {
     switch (trial().play) {
         case Play::Kite: return playKite(dt);
@@ -1137,6 +1534,11 @@ bool playTrial(uint32_t dt) {
         case Play::Frogs: return playFrogs(dt);
         case Play::Crossing: return playCrossing(dt);
         case Play::Line: return playLine(dt);
+        case Play::Sail: return playSail(dt);
+        case Play::Tide: return playTide(dt);
+        case Play::Bow: return playBow(dt);
+        case Play::Hush: return playHush(dt);
+        case Play::Knock: return playKnock(dt);
     }
     return false;
 }
@@ -1201,10 +1603,10 @@ void solveTrial() {
 void startTale(int i, bool fresh) {
     taleIndex = i;
     asking = -1;
-    if (fresh) setExtra(extraBits & ~(63u << taleShift(i)) & ~(i == 0 ? kWondered : 0));
+    if (fresh) setExtra(extraBits & ~taleMask(i) & ~(i == 0 ? kWondered : 0));
     at = At::Talk;
     go(Scene::Tale);
-    if (extraBits >> taleShift(i) & 63) advance();
+    if (extraBits & taleMask(i)) advance();
     else talk(tale().opening, tale().openings, Then::Advance);
 }
 
@@ -1222,7 +1624,7 @@ void drawTaleBar() {
         g->fillRect(227, 28, 7, 5, kText);
     }
     const int n = 5;  // 五つの手紙、五つの証明
-    if (taleIndex == 2) g->fillRoundRect(260, 15, 57, 18, 5, kUiBg);  // 明るい絵の上でも見えるように
+    if (taleIndex >= 2) g->fillRoundRect(260, 15, 57, 18, 5, kUiBg);  // 明るい絵の上でも見えるように
     for (int i = 0; i < n; ++i) {
         if (trialDone(i)) g->fillCircle(268 + i * 10, 24, 3, kGold);
         else g->drawCircle(268 + i * 10, 24, 3, kLightGray);
@@ -1254,7 +1656,7 @@ void tickTrial() {
     drawTaleBar();
     const Play p = trial().play;
     bool unable = darkRoom() || (p == Play::Gate && !sense.nfc && !stage) ||
-                  (p == Play::Signal && (!sense.camera || eye.dark) && stage < 3 && now - atSince > 2500);
+                  ((p == Play::Signal || p == Play::Tide) && (!sense.camera || eye.dark) && stage < 3 && now - atSince > 2500);
     bool offer = trial().befores && !byTouch && (hintsSeen >= 2 || unable);
     Rect touchButton = kTouchButton;
     if (trial().play == Play::Eclipse) touchButton.y = 196;  // 太陽に重ねない
@@ -1344,7 +1746,7 @@ void tickCard() {
         }
         taleLed(dim(rgb(90, 140, 220), std::min(1.0f, t / 4000.0f) * 0.6f));
     } else {  // 音を鳴らさず、静かに終わる
-        drawPicture(taleIndex == 1 ? hal::Picture::CitySleep : hal::Picture::StationClear);
+        drawPicture(taleIndex == 1 ? hal::Picture::CitySleep : taleIndex == 2 ? hal::Picture::StationClear : hal::Picture::Breakfast);
         shade(160, 80);
         if (taleIndex == 1) drawClock("00:00");
         if (t > 2500) drawTitleCard();
@@ -1352,7 +1754,7 @@ void tickCard() {
     }
     if (t > 8000) drawNext();
     if (t > 8000 && hal::touch().pressed) {
-        setExtra((extraBits & ~(63u << taleShift(taleIndex)) & ~(taleIndex == 0 ? kWondered : 0)) | taleCleared(taleIndex));
+        setExtra((extraBits & ~taleMask(taleIndex) & ~(taleIndex == 0 ? kWondered : 0)) | taleCleared(taleIndex));
         go(Scene::Extras);
     }
 }
@@ -1405,7 +1807,7 @@ void tickTale() {
             if (t < 1300) break;
             // 体を持って回す仕掛けの後は、首がずれていれば正面に戻す
             Play p = trial().play;
-            if (p == Play::Whale || p == Play::Star || p == Play::Road) homeCheck = true;
+            if (p == Play::Whale || p == Play::Star || p == Play::Road || p == Play::Bow) homeCheck = true;
             talk(trial().after, trial().afters, Then::Advance);
             break;
         }
@@ -1417,7 +1819,7 @@ void tickTale() {
 bool taleHeld() {
     if (cur != Scene::Tale || (at != At::Trial && at != At::Solved)) return false;
     Play p = trial().play;
-    return at == At::Solved || (!byTouch && (p == Play::Whale || p == Play::Star || p == Play::Road));
+    return at == At::Solved || (!byTouch && (p == Play::Whale || p == Play::Star || p == Play::Road || p == Play::Bow));
 }
 
 // ---------------------------------------------------------------- 物語を選ぶ画面
@@ -1440,26 +1842,28 @@ void tickExtras() {
     drawBack();
     for (int i = 0; i < extra::kTaleCount; ++i) {
         const Tale& s = extra::kTales[i];
-        const Rect r = {8, 46 + i * 64, 304, 60};
+        const Rect r = {8, 44 + i * 49, 304, 46};
         g->fillRoundRect(r.x, r.y, r.w, r.h, 6, rgb(34, 38, 48));
-        drawThumb(s.cover, r.x + 4, r.y + 4, 92, 52);
+        drawThumb(s.cover, r.x + 3, r.y + 3, 71, 40);
+        g->setFont(kFontUiS);
+        if (extraBits & taleCleared(i)) {  // 読み終えた印は、絵の隅に
+            int w = g->textWidth(extra::kCleared) + 8;
+            g->fillRoundRect(r.x + 74 - w, r.y + 25, w, 18, 4, kGold);
+            g->setTextColor(kInk);
+            g->drawString(extra::kCleared, r.x + 78 - w, r.y + 26);
+        }
+        g->setTextColor(kGold);  // 作者は右下。題名が2行でも、2行目は短い
+        std::string by = std::string("by ") + s.author;
+        g->drawString(by.c_str(), r.x + r.w - 7 - g->textWidth(by.c_str()), r.y + 25);
         g->setFont(kFontS);
         g->setTextColor(kText);
         std::string title = static_cast<const char*>(s.title);
-        if (!spaced() && g->textWidth(title.c_str()) > 196) std::replace(title.begin(), title.end(), ' ', '\n');
-        drawWrapped(title.c_str(), r.x + 104, r.y + 4, 196, 18, 1000);
-        g->setFont(kFontUiS);
-        g->setTextColor(kGold);
-        g->drawString((std::string("by ") + s.author).c_str(), r.x + 104, r.y + 41);
-        if (extraBits & taleCleared(i)) {
-            int w = g->textWidth(extra::kCleared) + 12;
-            g->fillRoundRect(r.x + r.w - w - 5, r.y + 36, w, 20, 5, kGold);
-            g->setTextColor(kInk);
-            g->drawString(extra::kCleared, r.x + r.w - w + 1, r.y + 38);
-        }
+        constexpr int kTitleW = 218;
+        if (!spaced() && g->textWidth(title.c_str()) > kTitleW) std::replace(title.begin(), title.end(), ' ', '\n');
+        drawWrapped(title.c_str(), r.x + 81, r.y + 4, kTitleW, 19, 1000);
         if (asking < 0 && pressed(r)) {
             hal::tone(700, 25);
-            if (extraBits >> taleShift(i) & 63) {
+            if (extraBits & taleMask(i)) {
                 asking = i;
                 pageAt = hal::now();
             } else {

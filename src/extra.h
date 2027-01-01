@@ -1,7 +1,8 @@
-// 「洋館の遺言」を最後まで進めると遊べる、AI が書いた3つの物語の文。
+// 「洋館の遺言」を最後まで進めると遊べる、AI が書いた4つの物語の文。
 // {日本語, 英語, 簡体字, 繁体字（台湾）, 韓国語} の順。長さの決まりは story.h と同じ。
 // Claude 版の元の案は docs/extra/post_office_by_claude.md、ChatGPT 版は docs/extra/midnight_by_chatgpt.md、
-// Gemini 版は docs/extra/rain_station_by_gemini.md。ChatGPT 版と Gemini 版の日本語は、それぞれが書いたものを一字も変えていない。
+// Gemini 版は docs/extra/rain_station_by_gemini.md、Muse 版は docs/extra/table_sea_by_muse.md。
+// ChatGPT 版、Gemini 版、Muse 版の日本語は、それぞれが書いたものを一字も変えていない。
 #pragma once
 
 #include "story.h"
@@ -10,7 +11,8 @@ namespace extra {
 
 // 仕掛けの種類。動きは src/extra_play.h
 enum class Play { Kite, Glow, Whale, Star, Warm, Reply, Eclipse, Rain, Train, Road, Boat,
-                  Gate, Signal, Frogs, Crossing, Line };
+                  Gate, Signal, Frogs, Crossing, Line,
+                  Sail, Tide, Bow, Hush, Knock };
 
 struct Trial {
     Tr name;             // 棚に並ぶ宛名（Claude 版だけ）
@@ -326,6 +328,104 @@ constexpr Tr kWrongWay = {"あれれ、ちがう道みたい", "Oops, that's ano
 constexpr Tr kOneByOne = {"1つずつ触れる", "Touch one by one", "一个一个地点", "一個一個地點", "하나씩 누르기"};
 }  // namespace station
 
+// ---------------------------------------------------------------- Muse 版
+namespace table {
+#define NARR {"", "", "", "", ""}
+#define POCHA {"ポチャ", "Pocha", "波恰", "波恰", "포챠"}
+#define SOO {"スー", "Soo", "小苏", "小蘇", "수"}
+#define KAP {"カプ", "Kap", "卡普", "卡普", "카프"}
+
+constexpr Page kOpening[] = {
+    {NARR, {"あさのテーブルは\nちいさな海です", "The morning table is a tiny sea.", "早晨的餐桌，\n是一片小小的海。", "早晨的餐桌，\n是一片小小的海。", "아침 식탁은\n작은 바다입니다."}, Pic::Sea},
+    {POCHA, {"ぼくはポチャ。\n紙の船の船長だよ", "I'm Pocha.\nCaptain of a paper boat.", "我是波恰。\n纸船的船长。", "我是波恰。\n紙船的船長。", "나는 포챠.\n종이배의 선장이야."}, Pic::Pocha},
+    {SOO, {"ポチャー！\nこっちで朝ごはん！", "Pochaaa!\nBreakfast is over here!", "波恰——！\n来这边吃早饭！", "波恰——！\n來這邊吃早餐！", "포챠아!\n여기서 아침 먹자!"}, Pic::Sea},
+    {SOO, {"港の合図は\nとん、とん、だよ", "The harbor signal is\nknock, knock. Okay?", "港口的暗号是\n咚、咚，哦。", "港口的暗號是\n咚、咚，喔。", "항구의 신호는\n똑, 똑, 이야."}, Pic::Sea},
+    {POCHA, {"行きたいけど\n海は広いし\nすぐ怖くなる", "I want to go, but the sea is wide, and I get scared so easily.", "我想去，可是\n海那么大，\n我很容易害怕。", "我想去，可是\n海那麼大，\n我很容易害怕。", "가고 싶지만\n바다는 넓고\n난 금방 무서워져."}, Pic::Pocha},
+    {POCHA, {"きみは天気係。\n手伝ってくれる？", "You are the weather. Will you help me?", "你负责管天气。\n能帮帮我吗？", "你負責管天氣。\n能幫幫我嗎？", "너는 날씨 담당.\n도와줄래?"}, Pic::Pocha},
+};
+
+constexpr Page kSail[] = {
+    {POCHA, {"帆のはしとはしが\nくっついてる", "The two ends of my sail are stuck together.", "帆的这一头和那一头\n粘在一起了。", "帆的這一頭和那一頭\n黏在一起了。", "돛의 이쪽 끝과\n저쪽 끝이\n붙어 버렸어."}, Pic::Pocha},
+    {POCHA, {"引っぱれば開くのに\n手が届かないよ", "It would open with a pull, but I can't reach.", "拉一拉就能打开，\n可是我够不着。", "拉一拉就能打開，\n可是我搆不到。", "당기면 펴질 텐데\n손이 닿지 않아."}, Pic::Pocha},
+};
+constexpr Page kSailDone[] = {
+    {POCHA, {"開いた！\n帆が息をしたみたい", "It opened! As if the sail took a breath.", "打开了！\n帆好像吸了一口气。", "打開了！\n帆好像吸了一口氣。", "펴졌다!\n돛이 숨을 쉰 것 같아."}, Pic::PochaOpen},
+    {POCHA, {"でも船が\n動かないよ", "But the boat won't move.", "可是船\n不动呀。", "可是船\n不動呀。", "그런데 배가\n움직이지 않아."}, Pic::Shallow},
+};
+
+constexpr Page kTide[] = {
+    {POCHA, {"ここは浅いんだ\n船の下に海がない", "It's too shallow here. There is no sea under the boat.", "这里太浅了。\n船底下没有海。", "這裡太淺了。\n船底下沒有海。", "여기는 너무 얕아.\n배 밑에 바다가 없어."}, Pic::Shallow},
+    {POCHA, {"満ちてくれば\n浮くはずなのに", "If only the tide came up, we would float.", "要是海水涨上来，\n船就能浮起来了。", "要是海水漲上來，\n船就能浮起來了。", "바닷물이 차오르면\n배가 뜰 텐데."}, Pic::Shallow},
+};
+constexpr Page kTideDone[] = {
+    {POCHA, {"浮いた、浮いた！\n海が増えたよ", "We're floating! There's more sea now!", "浮起来了，浮起来了！\n海变多了。", "浮起來了，浮起來了！\n海變多了。", "떴다, 떴어!\n바다가 늘어났어."}, Pic::PochaOpen},
+    {POCHA, {"あ、本の島だ\n橋が見える", "Oh, the Book Islands! I can see a bridge.", "啊，是书的岛。\n看得见一座桥。", "啊，是書的島。\n看得見一座橋。", "아, 책의 섬이다.\n다리가 보여."}, Pic::Bridge},
+};
+
+constexpr Page kBow[] = {
+    {POCHA, {"しおりの橋が低い\n帆がぶつかりそう", "The bookmark bridge is low. My sail is going to hit it.", "书签桥好低。\n帆要撞上去了。", "書籤橋好低。\n帆要撞上去了。", "책갈피 다리가 낮아.\n돛이 부딪힐 것 같아."}, Pic::Bridge},
+    {POCHA, {"船長は、こんなとき\nどうするんだっけ", "What does a captain do at a time like this?", "这种时候，船长\n该怎么做来着？", "這種時候，船長\n該怎麼做來著？", "이럴 때 선장은\n어떻게 하더라?"}, Pic::Bridge},
+};
+constexpr Page kBowDone[] = {
+    {POCHA, {"通れた！\nおじぎ、できたよ", "We got through!\nI took a bow!", "通过了！\n我鞠躬成功了。", "通過了！\n我鞠躬成功了。", "지나왔다!\n고개 숙여 인사했어."}, Pic::PochaOpen},
+    {KAP, {"こっちは湯気の海\nわたしはカプ", "This is the Sea of Steam. I am Kap.", "这边是热气的海。\n我是卡普。", "這邊是熱氣的海。\n我是卡普。", "이쪽은 김의 바다.\n나는 카프."}, Pic::Steam},
+};
+
+constexpr Page kHush[] = {
+    {KAP, {"湯気は、わたしの息\n怖がらないで", "The steam is my breath. Don't be afraid.", "热气是我的呼吸。\n别害怕。", "熱氣是我的呼吸。\n別害怕。", "김은 내 숨결이야.\n무서워하지 마."}, Pic::Steam},
+    {POCHA, {"でも、スーの姿が\n見えないよ", "But I can't see Soo.", "可是，我看不见\n小苏的身影。", "可是，我看不見\n小蘇的身影。", "하지만 수의 모습이\n보이지 않아."}, Pic::Steam},
+    {POCHA, {"スーの音は小さい\n湯気の向こうだよ", "Soo's sound is so small, beyond the steam.", "小苏的声音很小，\n在热气的那一边。", "小蘇的聲音很小，\n在熱氣的那一邊。", "수의 소리는 작아.\n김 너머에 있어."}, Pic::Steam},
+};
+constexpr Page kHushDone[] = {
+    {SOO, {"こっちだよ、ポチャ\n音が届いたね", "Over here, Pocha! The sound reached you.", "在这边，波恰。\n声音传到了呢。", "在這邊，波恰。\n聲音傳到了呢。", "이쪽이야, 포챠.\n소리가 닿았구나."}, Pic::SteamWay},
+    {POCHA, {"カプ、ありがとう\n湯気が道になった", "Thank you, Kap. The steam became a path.", "卡普，谢谢你。\n热气变成了路。", "卡普，謝謝你。\n熱氣變成了路。", "카프, 고마워.\n김이 길이 됐어."}, Pic::SteamWay},
+    {KAP, {"合図はね\n待つまでが合図だよ", "A signal, you know, isn't finished until you wait.", "暗号啊，要等一等，\n才算打完哦。", "暗號啊，要等一等，\n才算打完喔。", "신호란 말이지,\n기다리는 것까지가\n신호야."}, Pic::SteamWay},
+};
+
+constexpr Page kKnock[] = {
+    {POCHA, {"港の戸が閉まってる\n早く開けて！", "The harbor door is shut. Open up, quick!", "港口的门关着。\n快开门！", "港口的門關著。\n快開門！", "항구의 문이 닫혀 있어.\n빨리 열어 줘!"}, Pic::Harbor},
+    {SOO, {"ポチャ、合図は\n覚えてる？", "Pocha, do you remember the signal?", "波恰，暗号\n还记得吗？", "波恰，暗號\n還記得嗎？", "포챠, 신호\n기억하니?"}, Pic::Harbor},
+    {POCHA, {"手は触れちゃだめだ\n合図は、なんだっけ", "Hands must not touch it. What was the signal?", "手不可以碰到门。\n暗号是什么来着？", "手不可以碰到門。\n暗號是什麼來著？", "손이 닿으면 안 돼.\n신호가 뭐였더라?"}, Pic::Harbor},
+};
+constexpr Page kKnockDone[] = {
+    {POCHA, {"開いた…\n待てたよ、ぼく", "It opened...\nI managed to wait.", "开了……\n我等到了呢。", "開了……\n我等到了呢。", "열렸다...\n나, 기다릴 수 있었어."}, Pic::Harbor},
+    {SOO, {"聞こえたよ\nおはよう、ポチャ", "I heard you.\nGood morning, Pocha.", "我听见了。\n早上好，波恰。", "我聽見了。\n早安，波恰。", "들렸어.\n좋은 아침, 포챠."}, Pic::Breakfast},
+};
+
+constexpr Trial kTrials[] = {
+    {NARR, kSail, 2, Play::Sail,
+     {{"船の前とうしろが\n帆のはしだよ", "The front and the back of the boat are the ends of the sail.", "船的前面和后面，\n就是帆的两头哦。", "船的前面和後面，\n就是帆的兩頭喔。", "배의 앞과 뒤가\n돛의 양쪽 끝이야."},
+      {"頭の前とうしろを\n同時に触って\n少し待って", "Touch the front and back of my head at the same time, and wait a little.", "同时摸住我头顶的\n前面和后面，\n等一小会儿。", "同時摸住我頭頂的\n前面和後面，\n等一小會兒。", "머리 앞쪽과 뒤쪽을\n동시에 만지고\n조금 기다려 줘."}},
+     kSailDone, 2},
+    {NARR, kTide, 2, Play::Tide,
+     {{"海を下から上へ\n運べるかな", "Could you carry the sea from low to high?", "能把海水从下面\n运到上面吗？", "能把海水從下面\n運到上面嗎？", "바다를 아래에서 위로\n옮길 수 있을까?"},
+      {"手や紙を下から上へ\n上げて止めるのを\n3回してみて", "Before my face, lift a hand or paper from low to high and hold it. Do it 3 times.", "把手或纸从下往上\n抬起来停一下，\n试着做3次。", "把手或紙從下往上\n抬起來停一下，\n試著做3次。", "손이나 종이를 아래에서 위로 올려 멈추기를 3번 해 봐."}},
+     kTideDone, 2},
+    {NARR, kBow, 2, Play::Bow,
+     {{"船長のおじぎで\n通れるかな", "Could we get through with a captain's bow?", "船长鞠个躬，\n能不能过去呢？", "船長鞠個躬，\n能不能過去呢？", "선장이 고개 숙여 인사하면 지나갈 수 있을까?"},
+      {"台座ごと持って\n手前へ傾けたまま\n少し待って", "Hold me by the base, tilt me toward you, and wait a little.", "连同底座一起拿起，\n向你这边倾斜，\n保持一小会儿。", "連同底座一起拿起，\n向你這邊傾斜，\n保持一小會兒。", "받침대째 들고\n네 쪽으로 기울인 채\n조금 기다려 줘."}},
+     kBowDone, 2},
+    {NARR, kHush, 3, Play::Hush,
+     {{"耳を澄ますには\n海をどうする？", "To hear a tiny sound, how should the sea be?", "想要仔细听，\n该让海怎么样呢？", "想要仔細聽，\n該讓海怎麼樣呢？", "귀를 기울이려면\n바다를 어떻게 할까?"},
+      {"話さず音を立てず\n5秒静かにして", "Don't talk or make a sound. Be quiet for 5 seconds.", "不说话、不出声，\n安静5秒钟。", "不說話、不出聲，\n安靜5秒鐘。", "말하지 말고 소리 없이\n5초 동안 조용히 해 줘."}},
+     kHushDone, 3},
+    {NARR, kKnock, 3, Play::Knock,
+     {{"スーの合図と\nカプの言葉だよ", "Soo's signal, and Kap's words.", "小苏的暗号，\n还有卡普的话。", "小蘇的暗號，\n還有卡普的話。", "수의 신호와\n카프의 말이야."},
+      {"手を近づけて離すのを\n2回して\nそのあと待って", "Bring a hand near and take it away, twice. Then wait.", "把手靠近再拿开，\n做2次，\n然后等一等。", "把手靠近再拿開，\n做2次，\n然後等一等。", "손을 가까이 댔다 떼기를\n2번 하고\n그다음 기다려."}},
+     kKnockDone, 2},
+};
+constexpr Page kEnding[] = {
+    {POCHA, {"怖かったけど\n来られたよ", "I was scared, but I made it here.", "虽然很害怕，\n我还是来到了。", "雖然很害怕，\n我還是來到了。", "무서웠지만\n올 수 있었어."}, Pic::Breakfast},
+    {SOO, {"朝ごはんにしよう\n温かいうちにね", "Let's have breakfast while it's warm.", "来吃早饭吧，\n趁还热着。", "來吃早餐吧，\n趁還熱著。", "아침 먹자.\n따뜻할 때 말이야."}, Pic::Breakfast},
+    {KAP, {"湯気も一緒に\n座っていい？", "May the steam sit with you, too?", "热气也可以\n一起坐下吗？", "熱氣也可以\n一起坐下嗎？", "김도 함께\n앉아도 될까?"}, Pic::Breakfast},
+    {POCHA, {"うん、みんなで\n食べよう", "Yes. Let's all eat together.", "嗯，大家\n一起吃吧。", "嗯，大家\n一起吃吧。", "응, 다 같이\n먹자."}, Pic::Breakfast},
+    {POCHA, {"きみが天気係で\nよかった。\n明日も会おうね", "I'm glad you were the weather.\nSee you again tomorrow.", "天气是由你来管，\n真好。\n明天再见哦。", "天氣是由你來管，\n真好。\n明天再見喔。", "네가 날씨 담당이라\n다행이야.\n내일도 만나자."}, Pic::Breakfast},
+};
+#undef NARR
+#undef SOO
+#undef KAP
+}  // namespace table
+
 template <class T, size_t N>
 constexpr int count(const T (&)[N]) { return int(N); }
 
@@ -339,12 +439,16 @@ constexpr Tale kTales[] = {
     {{"あまやどり駅の さいごのきっぷ", "The Last Ticket at Rainrest Station", "避雨站的最后一张车票", "避雨站的最後一張車票", "비긋기역의 마지막 차표"}, "Gemini",
      KATAN, Pic::Station, station::kOpening, count(station::kOpening), station::kTrials, count(station::kTrials), 0,
      station::kEnding, count(station::kEnding)},
+    {{"きみは天気、ぼくは船", "You Are the Weather, I Am the Boat", "你是天气，我是船", "你是天氣，我是船", "너는 날씨, 나는 배"}, "Muse",
+     POCHA, Pic::Sea, table::kOpening, count(table::kOpening), table::kTrials, count(table::kTrials), 0,
+     table::kEnding, count(table::kEnding)},
 };
 #undef KATAN
+#undef POCHA
 constexpr int kTaleCount = count(kTales);
 
 constexpr Tr kMenu = {"別の物語", "More tales", "其他故事", "其他故事", "다른 이야기"};
-constexpr Tr kMenuHelp = {"AI が書いた3つの物語", "Three tales written by AI", "AI写的三个故事", "AI寫的三個故事", "AI가 쓴 세 이야기"};
+constexpr Tr kMenuHelp = {"AI が書いた4つの物語", "Four tales written by AI", "AI写的四个故事", "AI寫的四個故事", "AI가 쓴 네 이야기"};
 constexpr Tr kCleared = {"読了", "Finished", "已读完", "已讀完", "완료"};
 constexpr Tr kByTouch = {"画面で操作する", "Use the screen", "用屏幕操作", "用螢幕操作", "화면으로 조작"};
 // 画面で操作するときの説明。並び順は Play と同じ
@@ -365,5 +469,10 @@ constexpr Tr kTouchHelp[] = {
     {"たいこを、同じリズムでたたく", "Tap the drum in the same rhythm", "用同样的节奏敲鼓", "用同樣的節奏敲鼓", "같은 리듬으로 북 치기"},
     {"電球に、3回触れる", "Touch the bulb three times", "触碰灯泡三次", "觸碰燈泡三次", "전구를 세 번 누르기"},
     {"しるしに、1つずつ触れる", "Touch the marks one by one", "一个一个地触碰记号", "一個一個地觸碰記號", "표시를 하나씩 누르기"},
+    {"帆のはしを、左右に引っぱる", "Pull both ends of the sail apart", "把帆的两头往左右拉开", "把帆的兩頭往左右拉開", "돛의 양 끝을 좌우로 당기기"},
+    {"海を、下から上へなぞる", "Stroke the sea upward", "从下往上划动海面", "從下往上滑動海面", "바다를 아래에서 위로 쓸기"},
+    {"ポチャを下へ引いて、待つ", "Pull Pocha down and hold", "把波恰往下拉，停住", "把波恰往下拉，停住", "포챠를 아래로 당겨 멈추기"},
+    {"耳を押さえて、動かさない", "Hold the ear and keep still", "按住耳朵，不要动", "按住耳朵，不要動", "귀를 누르고 가만히 있기"},
+    {"戸に触れて、合図を送る", "Touch the door to signal", "触碰门，发出暗号", "觸碰門，發出暗號", "문을 눌러 신호 보내기"},
 };
 }  // namespace extra

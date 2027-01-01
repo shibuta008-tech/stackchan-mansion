@@ -3,7 +3,7 @@
 > **ネタバレ注意**：進行役（ゲームマスター）向けの資料です。答えがすべて書いてあります。
 
 - 想定人数：1〜4人／想定時間：40〜70分（目安。試遊して調整してください）
-- 最後まで進めると選べる「別の物語」（AI が書いた3つの物語）の答えは、[星くず郵便局の夜勤](extra/post_office_by_claude.md)、[０時を配達します](extra/midnight_by_chatgpt.md)、[あまやどり駅の さいごのきっぷ](extra/rain_station_by_gemini.md) にあります。
+- 最後まで進めると選べる「別の物語」（AI が書いた4つの物語）の答えは、[星くず郵便局の夜勤](extra/post_office_by_claude.md)、[０時を配達します](extra/midnight_by_chatgpt.md)、[あまやどり駅の さいごのきっぷ](extra/rain_station_by_gemini.md)、[きみは天気、ぼくは船](extra/table_sea_by_muse.md) にあります。
 - セリフや人物名を変えるときは、README の「変更するには」を参照してください。
 
 ## あらすじ

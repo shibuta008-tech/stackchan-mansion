@@ -356,6 +356,8 @@ int picturePan(hal::Picture p) {
         case Pic::Fog: case Pic::Water: return 62;
         case Pic::Gate: case Pic::Frogs: return 50;
         case Pic::StationClear: return 24;
+        case Pic::Harbor: case Pic::Breakfast: return 18;
+        case Pic::Bridge: return 46;
         default: return 0;
     }
 }
@@ -618,8 +620,9 @@ uint16_t titleLight;     // タイトルを映している間の部屋の明る�
 // ---- 別の物語の記録 ----
 // 1つの数にまとめて、本編の進み具合とは別に保存する
 constexpr uint32_t kMansionCleared = 1;                    // 本編を最後まで進めた
-constexpr uint32_t taleCleared(int i) { return 2u << i; }  // 物語を最後まで進めた
-constexpr int taleShift(int i) { return i < 2 ? 4 + i * 8 : 22; }  // ここから6ビットが、解いた仕掛け。20は下の kWondered
+constexpr uint32_t taleCleared(int i) { return i < 3 ? 2u << i : 1u << 10; }  // 物語を最後まで進めた
+constexpr int taleShift(int i) { return i < 2 ? 4 + i * 8 : 22 + (i - 2) * 5; }  // ここから、解いた仕掛け。20は下の kWondered
+constexpr uint32_t taleMask(int i) { return (i == 0 ? 63u : 31u) << taleShift(i); }  // 仕掛けの数は、Claude 版だけ6つ
 constexpr uint32_t kWondered = 1u << 20;                   // 五号のひとりごとを見た
 uint32_t extraBits;
 void setExtra(uint32_t bits) {

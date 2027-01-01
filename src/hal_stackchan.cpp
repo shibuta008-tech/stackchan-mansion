@@ -84,6 +84,15 @@ PICTURE(crossing)
 PICTURE(rail_map)
 PICTURE(trolley)
 PICTURE(station_clear)
+PICTURE(sea)
+PICTURE(pocha)
+PICTURE(pocha_open)
+PICTURE(shallow)
+PICTURE(bridge)
+PICTURE(steam)
+PICTURE(steam_way)
+PICTURE(harbor)
+PICTURE(breakfast)
 }
 
 namespace {
@@ -740,6 +749,7 @@ const uint8_t* picture(Picture p, size_t& size) {
         ONE(post), ONE(post_inside), ONE(post_dawn), ONE(sky), ONE(field), ONE(whale), ONE(whale_sleep), ONE(iron_star),
         ONE(city), ONE(city_sleep), ONE(hill), ONE(water), ONE(train), ONE(roads), ONE(boat),
         ONE(station), ONE(gate), ONE(signal), ONE(frogs), ONE(crossing), ONE(rail_map), ONE(trolley), ONE(station_clear),
+        ONE(sea), ONE(pocha), ONE(pocha_open), ONE(shallow), ONE(bridge), ONE(steam), ONE(steam_way), ONE(harbor), ONE(breakfast),
     };
 #undef ONE
     auto& one = kAll[int(p)];

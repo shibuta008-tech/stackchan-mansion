@@ -1371,6 +1371,98 @@ static void bySensor(extra::Play p, const char* name) {
             w.touching = false; step(1200);
             break;
         }
+        case P::Sail:
+            w.head = 1; step(2500);       // 片方だけ
+            pic("_one");
+            CHECK(!solvedNow());
+            w.head = 7; step(2500);       // 手のひらで、ぜんぶ
+            CHECK(!solvedNow());
+            w.head = 5; step(900);
+            pic("_b");
+            CHECK(!solvedNow());
+            w.head = 7; step(300);        // 途中で真ん中に触れると、初めから
+            w.head = 5; step(1000);
+            CHECK(!solvedNow());
+            step(1500);
+            w.head = 0;
+            break;
+        case P::Tide: {
+            auto lift = [](float from, float to, uint32_t ms) {
+                for (uint32_t t = 0; t <= ms; t += 20) { w.rise = from + (to - from) * t / ms; step(20); }
+            };
+            CHECK(w.cameraOn);
+            w.waving = true; step(5000); w.waving = false;  // 左右に振っても満ちない
+            CHECK(!solvedNow());
+            step(1500);
+            for (int i = 0; i < 4; ++i) { lift(0, 1, 900); lift(1, 0, 700); }  // 止めずに下ろす
+            pic("_fall");
+            step(2000);
+            CHECK(!solvedNow());
+            for (int i = 0; i < 3; ++i) {
+                CHECK(!solvedNow());
+                lift(0, 1, 1200);
+                step(900);
+                pic(i == 0 ? "_b" : i == 1 ? "_c" : "_d");
+                if (i < 2) lift(1, 0, 900), step(300);
+            }
+            w.rise = -1;
+            step(1500);
+            CHECK(!w.cameraOn);
+            break;
+        }
+        case P::Bow: {
+            auto pitch = [](float deg, uint32_t ms) {  // 手前へ傾けるのが正
+                float from = atan2f(-w.az, w.ay), to = deg * float(M_PI) / 180;
+                for (uint32_t t = 20; t <= ms; t += 20) {
+                    float a = from + (to - from) * t / ms;
+                    w.ax = 0; w.ay = cosf(a); w.az = -sinf(a);
+                    step(20);
+                }
+            };
+            lean(30, 600); step(4000);    // 左右に傾けても通れない
+            pic("_side");
+            CHECK(!solvedNow());
+            upright(); step(500);
+            pitch(-45, 600); step(3500);  // 後ろへ傾けても通れない
+            CHECK(!solvedNow());
+            pitch(-10, 400);
+            pitch(18, 600); step(1500);
+            pic("_b");
+            pitch(-10, 500); step(1000);  // 途中で戻しても、進んだ分は残る
+            CHECK(!solvedNow());
+            pitch(18, 600); step(1900);
+            upright(); step(100);
+            break;
+        }
+        case P::Hush:
+            for (int i = 0; i < 20; ++i) { w.sound = 900; step(200); w.sound = 60; step(400); }  // 話している
+            pic("_loud");
+            CHECK(!solvedNow() && w.micOn);
+            step(4000);
+            pic("_b");
+            CHECK(!solvedNow());
+            step(4000);
+            CHECK(!w.micOn);
+            break;
+        case P::Knock: {
+            auto knock = [] { approach(700, 250); step(120); approach(6, 250); step(150); };
+            knock();
+            pic("_one");
+            step(5000);                   // 1回だけでは開かない
+            CHECK(!solvedNow());
+            approach(700, 250); step(3000); approach(6, 250); step(4000);  // 近づけたまま
+            CHECK(!solvedNow());
+            knock(); knock(); knock();    // 待てずに3回
+            pic("_shut");
+            step(3800);
+            CHECK(!solvedNow());
+            knock(); knock();
+            pic("_b");
+            step(3600);
+            pic("_c");
+            step(1400);
+            break;
+        }
     }
     CHECK(solvedNow());
     step(1600);
@@ -1420,6 +1512,22 @@ static void byFinger(extra::Play p, const char* name) {
             break;
         }
         case P::Crossing: for (int i = 0; i < 3; ++i) { tap(160, 168); step(300); } step(2400); break;
+        case P::Sail: slide(154, 90, 88, 600); CHECK(!solvedNow()); slide(226, 290, 82, 600); step(900); break;
+        case P::Tide:
+            for (int i = 0; i < 3; ++i) {
+                w.touching = true; w.x = 160;
+                for (int y = 200; y >= 80; y -= 6) { w.y = y; step(20); }
+                w.touching = false; step(600);
+            }
+            step(1200);
+            break;
+        case P::Bow: slide(160, 161, 200, 3300); step(600); break;
+        case P::Hush: slide(160, 161, 184, 6000); step(2000); break;
+        case P::Knock:
+            tap(160, 150); tap(160, 150); tap(160, 150); step(3500);  // 3回では開かない
+            CHECK(!solvedNow());
+            tap(160, 150); step(300); tap(160, 150); step(4600);
+            break;
         case P::Line: tap(244, 102); step(300); tap(76, 182); step(300); tap(64, 102); step(300); tap(236, 182); step(1200); break;
         default: break;
     }
@@ -1433,7 +1541,7 @@ static void playTale(int index, bool finger, std::vector<int> order = {0, 1, 2, 
     talkShots = finger ? "" : std::string("x") + char('1' + index) + "t";
     talkCount = 0;
     if (!finger) shot("x0_extras");
-    tap(160, 76 + index * 64);
+    tap(160, 66 + index * 49);
     CHECK(game::scene() == Scene::Tale && game::talePart() == kTalk);
     readTalk();
     for (int n = 0; n < t.count; ++n) {
@@ -1471,8 +1579,7 @@ static void playTale(int index, bool finger, std::vector<int> order = {0, 1, 2, 
     step(6000);
     shot((head + "end2").c_str());
     tap(160, 120);
-    CHECK(game::scene() == Scene::Extras && (w.extra & 2u << index));
-    CHECK(w.extra >> (4 + index * 8) << 26 == 0);  // 途中の記録は消えて、もう一度初めから遊べる
+    CHECK(game::scene() == Scene::Extras && w.extra == (1 | (index < 3 ? 2u << index : 1u << 10)));  // 途中の記録は消えて、もう一度初めから遊べる
     CHECK(!w.micOn && !w.nearOn);
     CHECK(!w.led);
     CHECK(w.ruleViolations == 0);
@@ -2759,10 +2866,34 @@ int main(int argc, char** argv) {
     run("別の物語（ChatGPT 版）: 画面の操作だけで最後まで", [] { playTale(1, true); });
     run("別の物語（Gemini 版）: センサーで最後まで", [] { playTale(2, false); });
     run("別の物語（Gemini 版）: 画面の操作だけで最後まで", [] { playTale(2, true); });
+    run("別の物語（Muse 版）: センサーで最後まで", [] { playTale(3, false); });
+    run("別の物語（Muse 版）: 画面の操作だけで最後まで", [] { playTale(3, true); });
+    run("別の物語（Muse 版）: 途中でやめても続きから。ほかの物語の記録は変わらない", [] {
+        w.extra = 1 | 2 | 4 | 8;
+        openExtras();
+        step(100);
+        shot("x0_extras_done");
+        tap(160, 66 + 3 * 49);
+        readTalk();
+        CHECK(game::talePart() == kTrial);
+        w.head = 5; step(2600); w.head = 0;
+        CHECK(solvedNow());
+        game::begin(&canvas);            // 電源を入れ直す
+        step(200);
+        tap(60, 24);
+        tap(160, 66 + 3 * 49);
+        CHECK(game::scene() == Scene::Extras);
+        step(400);
+        tap(86, 216);
+        readTalk();
+        CHECK(game::talePart() == kTrial && game::taleTrial() == 1);
+        CHECK((w.extra & 15) == 15 && !(w.extra & 1u << 10));
+        CHECK(w.ruleViolations == 0);
+    });
     run("別の物語（Gemini 版）: カメラが使えなければ、画面での操作をすすめる", [] {
         w.cameraBroken = true;
         openExtras();
-        tap(160, 204);
+        tap(160, 66 + 2 * 49);
         readTalk();
         w.card = 1;
         step(2000);
@@ -2825,7 +2956,7 @@ int main(int argc, char** argv) {
     });
     run("別の物語: 初めから暗い部屋では、画面での操作をすすめる", [] {
         openExtras();
-        tap(160, 140);
+        tap(160, 66 + 49);
         w.lux = 5;
         readTalk();
         step(1500);

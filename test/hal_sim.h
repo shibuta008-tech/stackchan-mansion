@@ -19,6 +19,7 @@ struct World {
     bool cameraBroken = false;  // 初期化に失敗する
     bool lensCovered = false;   // 真っ暗な映像になる
     bool waving = false;
+    float rise = -1;            // カメラの前で、下から上げている手の高さ 0-1。-1 はなし
     int show = 0;               // カメラに見せているもの。0=なし 1=白い紙 2=赤 4=青 6=赤と青 8=手のひら
     int near = 6;               // 近接センサーの値
     float mag[3] = {-176, -4, 32};  // 磁気（実機の測定値）

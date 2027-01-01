@@ -116,6 +116,7 @@ const uint8_t* cameraFrame() {
             if (dx * dx + dy * dy < 46 * 46) v = 190;
             if (y > 150 && abs(dx) < 90 - (170 - y) / 2) v = 50;
             if (y > 70 && y < 86 && abs(abs(dx) - 18) < 5) v = 30;
+            if (w.rise >= 0 && abs(x - 170) < 44 && y > 240 - int(w.rise * 210) && y < 340 - int(w.rise * 210)) v = 225;
             if (w.waving && abs(x - hand) < 34 && abs(y - 90) < 44) v = 225;
             v = w.lensCovered || w.lux < 20 ? 2 : v + rand() % 6;
             int r = v, gr = v, b = v;
@@ -176,7 +177,8 @@ const uint8_t* picture(Picture p, size_t& size) {
                                          "shadow", "villain", "villain_knife", "photo", "map", "hall", "device", "fog",
                                          "post", "post_inside", "post_dawn", "sky", "field", "whale", "whale_sleep", "iron_star",
                                          "city", "city_sleep", "hill", "water", "train", "roads", "boat",
-                                         "station", "gate", "signal", "frogs", "crossing", "rail_map", "trolley", "station_clear"};
+                                         "station", "gate", "signal", "frogs", "crossing", "rail_map", "trolley", "station_clear",
+                                         "sea", "pocha", "pocha_open", "shallow", "bridge", "steam", "steam_way", "harbor", "breakfast"};
     static std::vector<uint8_t> all[sizeof(kNames) / sizeof(*kNames)];
     auto& d = all[int(p)];
     if (d.empty()) {

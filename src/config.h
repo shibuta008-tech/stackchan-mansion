@@ -103,7 +103,7 @@ constexpr int kVolumeDefault = 4;            // 初めの目盛り
 constexpr float kToneLevel = 0.5f;           // 効果音の大きさ 0-1（歌には影響しない）
 constexpr float kBgmLevel = 0.68f;           // 戦いの曲の大きさ 0-1。0 で鳴らさない
 
-// ---- 別の物語（AI が書いた3つの物語）--------------------------------------
+// ---- 別の物語（AI が書いた4つの物語）--------------------------------------
 constexpr bool kExtrasOpen = false;          // true にすると、本編を終えていなくても選べる
 constexpr int kBreathMinRms = 250;           // 息や小さな音とみなす最低音量
 constexpr float kBreathOverNoise = 3.0f;     // 周囲の雑音の何倍で、そうみなすか
@@ -122,6 +122,17 @@ constexpr float kLightAgain = 0.75f;         // 明るいときの何割まで�
 constexpr int kEclipseMinLux = 12;           // これより暗い部屋では、画面での操作をすすめる
 constexpr float kPaleBlue = 14;              // 信号機。青とみなす鮮やかさの下限（自動補正のまま調べるので、ゆるめる）
 constexpr int kSignalDark = 22;              // 映像の平均の明るさがこれより低いと、画面での操作をすすめる
+// 朝の食卓の海。カメラの映像は、上から下へ 0-11 行のマスに分けて調べる
+constexpr int kTideCells = 5;                // 何マス動いたら、手とみなすか
+constexpr float kTideLow = 7, kTideHigh = 4; // この行より下から、この行より上まで動いたら「上げた」とみなす
+constexpr uint32_t kTideFastMs = 200;        // これより早く上げたら、速すぎる
+constexpr uint32_t kTideHoldMs = 600;        // 上げた手を、止めておく時間
+constexpr float kBowDeg = 18, kBowMaxDeg = 55; // おじぎとみなす、手前への傾き（机に置いたときから何度か）
+constexpr int kHushRms = 150;                // 静かではないとみなす最低音量
+constexpr int kSpoonHz = 1319;               // スプーンの音の高さ
+constexpr float kKnockNear = 0.35f;          // 触れないノック。これより近づけて離すと1回
+constexpr uint32_t kKnockLongMs = 1500;      // これより長く近づけたままなら、数えない
+constexpr uint32_t kKnockWaitMs = 3000;      // 2回の後に待つ時間
 constexpr uint32_t kReplyButtonMs = 15000;   // 返事の声がないとき、「うなずく」ボタンを出すまで
 
 }  // namespace config

@@ -11,7 +11,7 @@ ElevenMusic の無料プランで生成した AI 音楽を編集したもので�
 
 # img/
 
-ここにある JPEG 55枚（場面、人物、品物の絵）は、**Google Flow（Nano Banana 3。探偵の後ろ姿・手・写真・机の上の StackChan の5枚と、「別の物語」のうち15枚は Nano Banana 2.1）で生成した AI 画像**を 320×240 に縮めたものです（2026年12月31日〜2027年1月1日に作成）。
+ここにある JPEG 64枚（場面、人物、品物の絵）は、**Google Flow（Nano Banana 3。探偵の後ろ姿・手・写真・机の上の StackChan の5枚と、「別の物語」のうち15枚は Nano Banana 2.1）で生成した AI 画像**を 320×240 に縮めたものです（2026年12月31日〜2027年1月1日に作成）。
 人が描いた絵として紹介しないでください。
 
 絵を足すときに画風をそろえるための、共通の指示文：
@@ -24,14 +24,15 @@ ElevenMusic の無料プランで生成した AI 音楽を編集したもので�
 - 紗世を名乗る女：黒く長いまっすぐな髪、深紅の立ち襟の服、黒いショール。1枚目を参照画像にして、表情違いを作る
 - 写真の紗世：明るい茶色の短い髪、白い服に青いカーディガン。昼の庭
 
-## 「別の物語」の23枚
+## 「別の物語」の32枚
 
-3つの物語の違いが絵でも分かるよう、画風を分けています。
+4つの物語の違いが絵でも分かるよう、画風を分けています。
 
 - 星くず郵便局の夜勤（`post` `post_inside` `post_dawn` `sky` `field` `whale` `whale_sleep` `iron_star`）：絵本のような、不透明水彩（gouache）の手塗り風
 - ０時を配達します（`city` `city_sleep` `hill` `water` `train` `roads` `boat`）：レトロな未来の絵本。丸い形と平らな色（retro-futuristic picture book illustration, clean flat rounded geometric shapes）
 - あまやどり駅の さいごのきっぷ（`station` `gate` `signal` `frogs` `crossing` `rail_map` `trolley` `station_clear`。Nano Banana 3）：紙とフェルトと木で作った、小さな模型の写真風（handmade miniature diorama photographed for a stop-motion film, made of cut paper, felt and painted balsa wood）
+- きみは天気、ぼくは船（`sea` `pocha` `pocha_open` `shallow` `bridge` `steam` `steam_way` `harbor` `breakfast`。Nano Banana 3）：クレヨンと色鉛筆の絵本（children's picture book illustration in wax crayon and soft colored pencil on rough textured paper）
 
-`whale_sleep` と `city_sleep` は、それぞれ `whale` と `city` を参照画像にして、目や明かりだけを変えたものです。
+`whale_sleep` と `city_sleep` は、それぞれ `whale` と `city` を参照画像にして、目や明かりだけを変えたものです。`pocha_open` は `pocha`、`steam_way` は `steam` を、同じようにして変えました。
 
 `draft/` は、最初に使っていた仮の絵（SVG）です。
