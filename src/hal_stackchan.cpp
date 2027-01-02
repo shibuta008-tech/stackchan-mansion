@@ -51,7 +51,8 @@ PICTURE(drawer)
 PICTURE(drawer_open)
 PICTURE(paper)
 PICTURE(mansion)
-PICTURE(letter)
+PICTURE(phone)
+PICTURE(phone_off)
 PICTURE(road)
 PICTURE(intercom)
 PICTURE(door)
@@ -827,7 +828,7 @@ const uint8_t* picture(Picture p, size_t& size) {
     static const uint8_t* const kAll[][2] = {
         ONE(study), ONE(desk), ONE(shelf), ONE(tape), ONE(note), ONE(tarot), ONE(safe),
         ONE(glasses), ONE(book), ONE(book_open), ONE(toy), ONE(key), ONE(drawer), ONE(drawer_open), ONE(paper),
-        ONE(mansion), ONE(letter), ONE(road), ONE(intercom), ONE(door), ONE(saya), ONE(saya_sad), ONE(saya_plea), ONE(stackchan),
+        ONE(mansion), ONE(phone), ONE(phone_off), ONE(road), ONE(intercom), ONE(door), ONE(saya), ONE(saya_sad), ONE(saya_plea), ONE(stackchan),
         ONE(shadow), ONE(villain), ONE(villain_knife), ONE(photo), ONE(map), ONE(hall), ONE(device), ONE(fog),
         ONE(post), ONE(post_inside), ONE(post_dawn), ONE(sky), ONE(field), ONE(whale), ONE(whale_sleep), ONE(iron_star),
         ONE(city), ONE(city_sleep), ONE(hill), ONE(water), ONE(train), ONE(roads), ONE(boat),

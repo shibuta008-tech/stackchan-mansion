@@ -393,9 +393,8 @@ int picturePan(hal::Picture p) {
 
 void lightStation(const Page& p);  // extra_play.h
 
-void drawDialog(const Page& p) {
-    drawPicture(p.picture, 136, picturePan(p.picture));
-    if (cur == Scene::Tale) lightStation(p);
+// 下の欄に、話している人と文を出す
+void drawWords(const Page& p, bool next = true) {
     g->fillRect(0, 136, 320, 104, kPanel);
     g->drawFastHLine(0, 136, 320, kGold);
     int y = 148;
@@ -410,7 +409,13 @@ void drawDialog(const Page& p) {
     g->setTextColor(kText);
     int shown = (hal::now() - pageAt) / charMs(45);
     drawWrapped(p.text, 14, y, 294, lineHeight(), shown);
-    if (shown >= countChars(p.text)) drawNext();
+    if (next && shown >= countChars(p.text)) drawNext();
+}
+
+void drawDialog(const Page& p, bool next = true) {
+    drawPicture(p.picture, 136, picturePan(p.picture));
+    if (cur == Scene::Tale) lightStation(p);
+    drawWords(p, next);
 }
 
 // 絵の上を、薄い霧が左から右へゆっくり流れる
@@ -716,6 +721,7 @@ void resume() {
 
 #include "title_play.h"
 
+namespace phone { void begin(); void pickErrand(); }
 void startBattle();
 void closeSense();
 bool keyFell;            // 迷路を解いて、いま鍵が落ちてきたところか
@@ -733,7 +739,7 @@ void go(Scene next) {
         hal::nfcEnd();
         hal::wifiEnd();
     }
-    if (cur == Scene::Battle) hal::streamStop();
+    if (cur == Scene::Battle || cur == Scene::Phone) hal::streamStop();
     if (cur == Scene::Title && next != Scene::Title) mansion::end();
     if (cur == Scene::Tale) closeSense();
     if (next == Scene::Finale) setExtra(extraBits | kMansionCleared);
@@ -790,6 +796,8 @@ void go(Scene next) {
             sayoAskAt = hal::now();
             break;
         }
+        case Scene::Office: phone::pickErrand(); break;
+        case Scene::Phone: phone::begin(); break;
         case Scene::Maze:
             ballX = ballY = 0.5f * kCell;
             ballVx = ballVy = 0;
@@ -877,15 +885,20 @@ void go(Scene next) {
 
 // 会話を進める。最後のページを閉じたら true
 bool hushed;             // 次へ進むときの音も鳴らさない
-bool dialog(const Page* pages, size_t count) {
-    drawDialog(pages[page]);
+// 1ページを読み終えて、次へ進む操作をしたら true
+bool read(const Page& p) {
     if (!hal::touch().pressed) return false;
-    int full = countChars(pages[page].text) * charMs(45);
+    int full = countChars(p.text) * charMs(45);
     if (int(hal::now() - pageAt) < full) {
         pageAt = hal::now() - full;  // 1回目のタップは全文表示
         return false;
     }
     if (!hushed) hal::tone(700, 25);
+    return true;
+}
+bool dialog(const Page* pages, size_t count) {
+    drawDialog(pages[page]);
+    if (!read(pages[page])) return false;
     if (page + 1 >= count) return true;
     ++page;
     pageAt = hal::now();
@@ -1287,6 +1300,8 @@ bool pressed(const Rect& r) {
     hal::tone(700, 25);
     return true;
 }
+
+#include "phone_play.h"
 
 // 手帳を開くボタン。開いたら true
 bool notebookButton(const Rect& r) {
@@ -3710,7 +3725,11 @@ void skip() {
             break;
         case Scene::Memo: go(memoRead ? room : Scene::Plea); break;
         case Scene::Intercom: finishIntercom(); break;
+        case Scene::Missed:
         case Scene::Extras: go(Scene::Title); break;
+        case Scene::Title: go(Scene::Office); break;
+        case Scene::Office: go(Scene::Phone); break;
+        case Scene::Phone: go(Scene::Prologue); break;
         case Scene::Opening: go(firstScene()); break;
         case Scene::Tale: skipTale(); break;
         default: go(Scene(int(cur) + 1)); break;
@@ -3766,8 +3785,8 @@ void tick() {
             if (extras && pressed(kExtrasButton)) go(Scene::Extras);
             else if (hasSave) {
                 if (hit(kContinueButton)) resume();
-                else if (hit(kNewButton)) go(Scene::Prologue);
-            } else if (tapped) go(Scene::Prologue);
+                else if (hit(kNewButton)) go(Scene::Office);
+            } else if (tapped) go(Scene::Office);
             break;
         }
         case Scene::Opening: tickOpening(); break;
@@ -3775,6 +3794,9 @@ void tick() {
         case Scene::Extras: tickExtras(); break;
         case Scene::Tale: tickTale(); break;
         case Scene::Settings: tickSettings(); break;
+        case Scene::Office: phone::tickOffice(); break;
+        case Scene::Phone: phone::tick(); break;
+        case Scene::Missed: phone::tickMissed(); break;
         case Scene::Prologue:
             if (dialog(story::kPrologue, std::size(story::kPrologue))) go(Scene::Gate);
             break;
@@ -3883,6 +3905,7 @@ void tick() {
 }
 
 Scene scene() { return cur; }
+int errand() { return phone::errand; }
 bool cameraWorks() { return camOk; }
 bool micWorks() { return micOk; }
 bool hasClue(int index) { return solved[index]; }

@@ -208,7 +208,7 @@ const uint8_t* picture(Picture p, size_t& size) {
     ++w.pictures;
     static const char* const kNames[] = {"study", "desk", "shelf", "tape", "note", "tarot", "safe",
                                          "glasses", "book", "book_open", "toy", "key", "drawer", "drawer_open", "paper",
-                                         "mansion", "letter", "road", "intercom", "door", "saya", "saya_sad", "saya_plea", "stackchan",
+                                         "mansion", "phone", "phone_off", "road", "intercom", "door", "saya", "saya_sad", "saya_plea", "stackchan",
                                          "shadow", "villain", "villain_knife", "photo", "map", "hall", "device", "fog",
                                          "post", "post_inside", "post_dawn", "sky", "field", "whale", "whale_sleep", "iron_star",
                                          "city", "city_sleep", "hill", "water", "train", "roads", "boat",

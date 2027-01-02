@@ -141,12 +141,29 @@ static void setDials(const uint8_t* want) {
     fresh = false;
 }
 
+static bool music() { return w.streamEnd > w.now; }  // 曲や呼び出し音が鳴っているか
+static void toPhone() {
+    CHECK(game::scene() == Scene::Office);
+    for (int i = 0; i < 4; ++i) {
+        CHECK(game::scene() == Scene::Office && (i == 0 || !music()));  // まだ鳴らない
+        step(5000);
+        if (!shotDir.empty()) shot(("02_office" + std::to_string(i)).c_str());
+        tap(200, 200);
+    }
+    CHECK(game::scene() == Scene::Phone);
+}
 static void toIntercom() {
     CHECK(game::scene() == Scene::Title);
     step(700);
     shot("01_title");
     tap(200, 200);
-    CHECK(game::scene() == Scene::Prologue);
+    toPhone();
+    tap(200, 216);  // 続けて触れても、選んだことにならない
+    CHECK(game::scene() == Scene::Phone);
+    step(3300);
+    shot("02_phone");
+    tap(80, 218);
+    CHECK(game::scene() == Scene::Prologue && !music());
     step(4000);
     shot("02_prologue");
     tap(200, 200);
@@ -908,7 +925,6 @@ static void message() {  // 文を読んで先へ
     tap(200, 200);
     step(100);
 }
-static bool music() { return w.streamEnd > w.now; }  // 戦いの曲が鳴っているか
 static void choose(int i) {  // 0=こうげき 1=たのむ 2=にげる
     step(500);
     tap(160, 157 + i * 30);
@@ -2075,7 +2091,20 @@ int main(int argc, char** argv) {
 
     resumeInNewProcess();
 
-    for (auto& p : story::kPrologue) checkFits(p.text);
+    for (auto& p : story::kPrologue) checkFits(p.text), hasGlyphs(p.who, kFontS);
+    canvas.setFont(kFontM);
+    for (const char* l : {static_cast<const char*>(story::kCall.text), static_cast<const char*>(story::kMissed)}) hasGlyphs(l, kFontM);
+    fits(story::kCall.text, 294, 2);  // 下のボタンに重ならない
+    fits(story::kMissed, 300, 3);
+    for (auto& p : story::kErrands) checkFits(p.text), hasGlyphs(p.text, kFontM);
+    for (auto& p : story::kOffice) checkFits(p.text), hasGlyphs(p.text, kFontM);
+    for (auto& p : story::kPrologue) hasGlyphs(p.text, kFontM);
+    for (const char* l : {static_cast<const char*>(story::kAnswerCall), static_cast<const char*>(story::kIgnoreCall)}) {
+        canvas.setFont(kFontUiS);
+        fits(l, 136, 1);
+        hasGlyphs(l, kFontUi);
+        hasGlyphs(l, kFontUiS);
+    }
     for (auto& p : story::kRequest) checkFits(p.text);
     for (auto& p : story::kTruth) checkFits(p.text);
     for (auto& p : story::kEnding) checkFits(p.text);
@@ -2144,7 +2173,7 @@ int main(int argc, char** argv) {
     for (auto& room : kRooms) for (auto& s : room.spots) if (s.label) fits(s.label, 130, 1);
     canvas.setFont(kFontM);
     for (const char* l : story::kNote) fits(l, 272, 1);
-    for (auto* page : {&story::kPrologue[0], &story::kPrologue[1], &story::kPrologue[2], &story::kPlea, &story::kStudy[0], &story::kStudy[1],
+    for (auto* page : {&story::kPlea, &story::kStudy[0], &story::kStudy[1],
                        &story::kBothOk, &story::kCamOnly, &story::kMicOnly, &story::kNone}) hasGlyphs(page->text, kFontM);
     for (auto& page : story::kTruth) hasGlyphs(page.text, kFontM);
     for (auto& page : story::kEnding) hasGlyphs(page.text, kFontM);
@@ -2604,7 +2633,7 @@ int main(int argc, char** argv) {
         CHECK(w.saves == saves);  // 変わらなければ書き込まない
         powerCycle();
         tap(234, 216);  // はじめから
-        CHECK(game::scene() == Scene::Prologue);
+        CHECK(game::scene() == Scene::Office);
         CHECK(!game::hasClue(0));
         powerCycle();
         continueGame();
@@ -2612,7 +2641,7 @@ int main(int argc, char** argv) {
         w.saved[0] = 99;  // 違う版の記録は使わない
         powerCycle();
         tap(86, 216);
-        CHECK(game::scene() == Scene::Prologue);
+        CHECK(game::scene() == Scene::Office);
     });
     run("続きから: 対応表があれば、認証は起動画面だけ。カメラが使えなかったときも同じ", [] {
         for (bool chart : {true, false}) {
@@ -2681,7 +2710,7 @@ int main(int argc, char** argv) {
         CHECK(game::scene() == Scene::Afterword && w.saved.empty() && (w.extra & 1));
         powerCycle();
         tap(86, 216);
-        CHECK(game::scene() == Scene::Prologue);
+        CHECK(game::scene() == Scene::Office);
         CHECK(w.ruleViolations == 0);
     });
     run("解説は、初めて選んだときだけ出る。続きから遊んでも、もう出ない", [] {
@@ -3406,7 +3435,7 @@ int main(int argc, char** argv) {
     run("別の物語: 本編を終えるまでは選べない。文は、どれも画面に収まり、書体に字がある", [] {
         step(200);
         tap(60, 24);
-        CHECK(game::scene() == Scene::Prologue);
+        CHECK(game::scene() == Scene::Office);
         auto pages = [](const Page* p, int n) {
             for (int i = 0; i < n; ++i) {
                 checkFits(p[i].text);
@@ -3740,7 +3769,80 @@ int main(int argc, char** argv) {
         while (!w.led && wait < 20000) step(20), wait += 20;
         CHECK(w.led);
         tap(200, 200);
-        CHECK(game::scene() == Scene::Prologue && !w.led && !music());
+        CHECK(game::scene() == Scene::Office && !w.led && !music());
+        CHECK(w.ruleViolations == 0);
+    });
+    run("始まりの仕事の話: 5つから1つ。続けて同じものは出ず、どれも出る", [] {
+        int count[5] = {}, last = game::errand();
+        for (int i = 0; i < 100; ++i) {
+            step(700 + i * 137 % 1000);
+            tap(200, 200);
+            CHECK(game::scene() == Scene::Office);
+            const int e = game::errand();
+            CHECK(e >= 0 && e < 5 && e != last);
+            last = e;
+            ++count[e];
+            step(5000);
+            tap(200, 200);
+            if (count[e] == 1) {
+                step(5000);
+                shot(("02_errand" + std::to_string(e)).c_str());
+            }
+            game::begin(&canvas);
+        }
+        for (int n : count) CHECK(n >= 8);
+        printf("  errands %d %d %d %d %d\n", count[0], count[1], count[2], count[3], count[4]);
+    });
+    run("始まりの電話: 出なければ短い結びを見せて、題名の画面に戻る。続きの記録は消えない", [] {
+        for (bool touch : {false, true}) {
+            tap(200, 200);
+            CHECK(game::scene() == Scene::Office);
+            for (int i = 0; i < 3; ++i) step(5000), tap(200, 200);
+            step(5000);
+            w.stream.clear();
+            w.streamGaps = 0;
+            tap(200, 200);
+            CHECK(game::scene() == Scene::Phone);
+            step(7000);
+            CHECK(music() && w.streamGaps == 0);
+            // 1秒鳴って、2秒休む。選ぶまで、くり返し鳴る
+            auto rms = [](float from, float to) {
+                double sum = 0;
+                for (int i = int(from * 24000); i < int(to * 24000); ++i) sum += double(w.stream[i]) * w.stream[i];
+                return sqrt(sum / ((to - from) * 24000));
+            };
+            CHECK(w.stream.size() > 24000 * 5);
+            CHECK(rms(0.1f, 1) > 1500 && rms(3.1f, 4) > 1500 && rms(2, 2.9f) < 30);
+            int peak = 0;
+            for (int16_t v : w.stream) peak = std::max(peak, abs(v));
+            printf("  ring rms=%d peak=%d\n", int(rms(0.1f, 1)), peak);
+            CHECK(peak < 32000);
+            if (!shotDir.empty()) if (FILE* f = fopen((shotDir + "/ring.raw").c_str(), "wb")) fwrite(w.stream.data(), 2, w.stream.size(), f), fclose(f);
+            tap(236, 218);
+            CHECK(game::scene() == Scene::Missed && !music());
+            step(3000);
+            shot("02_missed");
+            CHECK(game::scene() == Scene::Missed);
+            if (touch) tap(160, 120);
+            else step(5500);
+            CHECK(game::scene() == Scene::Title);
+            CHECK(!(w.extra & 1));  // 本編を終えたことにはならない
+            step(1000);
+        }
+        toIntercom();  // 次は、ふつうに始められる
+        toStudy();
+        step(3000);
+        auto saved = w.saved;
+        CHECK(!saved.empty());
+        w.now += 1000;
+        game::begin(&canvas);
+        step(700);
+        tap(234, 216);  // はじめから
+        toPhone();
+        step(1000);
+        tap(236, 218);
+        step(9000);
+        CHECK(game::scene() == Scene::Title && w.saved == saved);
         CHECK(w.ruleViolations == 0);
     });
     run("別の物語: 初めから暗い部屋では、画面での操作をすすめる", [] {

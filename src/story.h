@@ -16,11 +16,35 @@ struct Page {
 
 namespace story {
 
+// その日の仕事。始めるたびに、どれか1つを kOffice の1ページ目の後に見せる。足すときは、ここに書くだけでよい
+constexpr Page kErrands[] = {
+    {{"", "", "", "", ""}, {"今日の仕事は、迷い猫を\n一匹、見つけただけ。\nお礼は、みかんが三つ。", "Today's only job was finding a lost cat. Your pay: three tangerines.", "今天只接到一件活儿：\n找回一只走失的猫。\n谢礼是三个橘子。", "今天只接到一件工作：\n找回一隻走失的貓。\n謝禮是三顆橘子。", "오늘 일은 길 잃은\n고양이 찾기 한 건.\n사례는 귤 세 개였다."}, Pic::Phone},
+    {{"", "", "", "", ""}, {"今日の仕事は、なくした\n鍵さがし。依頼人の\nポケットに入っていた。", "Today's only job was a missing key. It was in the client's own pocket.", "今天的工作是找钥匙。\n结果就在\n委托人自己的口袋里。", "今天的工作是找鑰匙。\n結果就在\n委託人自己的口袋裡。", "오늘 일은 열쇠 찾기.\n의뢰인의 주머니에\n들어 있었다."}, Pic::Phone},
+    {{"", "", "", "", ""}, {"今日の仕事は、夫の尾行。\n毎晩こっそり通う先は、\n料理教室だった。", "Today you tailed a husband who slips out every night. He takes cooking lessons.", "今天跟踪了一位丈夫。\n他每晚偷偷去的，\n是烹饪教室。", "今天跟蹤了一位丈夫。\n他每晚偷偷去的，\n是烹飪教室。", "오늘은 남편 미행.\n매일 밤 몰래 간 곳은\n요리 교실이었다."}, Pic::Phone},
+    {{"", "", "", "", ""}, {"今日の仕事は、消えた\nプリンの犯人さがし。\n犯人は、依頼人だった。", "Today's case: who ate the pudding? It was the client all along.", "今天调查布丁失踪案。\n偷吃的人，\n正是委托人自己。", "今天調查布丁失蹤案。\n偷吃的人，\n正是委託人自己。", "오늘은 푸딩 도난 사건.\n범인은 바로\n의뢰인이었다."}, Pic::Phone},
+    {{"", "", "", "", ""}, {"今日は、依頼がなかった。\n詰め将棋を一問、\n半日かけて解けなかった。", "No clients today. You spent hours on one chess problem and never solved it.", "今天没有人来委托。\n花了半天解一道残局，\n最后也没解开。", "今天沒有人來委託。\n花了半天解一道殘局，\n最後也沒解開。", "오늘은 의뢰가 없었다.\n체스 문제 하나를 한나절\n붙들고도 못 풀었다."}, Pic::Phone},
+};
+// 電話が鳴る前の、事務所の夜
+constexpr Page kOffice[] = {
+    {{"", "", "", "", ""}, {"あなたは探偵。\n街の片隅に、小さな\n事務所を構えている。", "You are a detective, with a small office in a quiet corner of town.", "你是一名侦探，\n在街角开着一间\n小小的事务所。", "你是一名偵探，\n在街角開著一間\n小小的事務所。", "당신은 탐정이다.\n거리 한구석에 작은\n사무소를 두고 있다."}, Pic::Phone},
+    {{"", "", "", "", ""}, {"時計は、もう十一時。\nこんな時間に、依頼人も\n来ないだろう。", "It is already eleven.\nNo client will come at this hour.", "已经十一点了。\n这么晚了，\n不会再有委托人来了。", "已經十一點了。\n這麼晚了，\n不會再有委託人來了。", "벌써 밤 열한 시.\n이 시간에 의뢰인이\n올 리도 없다."}, Pic::Phone},
+    {{"", "", "", "", ""}, {"そろそろ帰ろうと、\n明かりに手を伸ばした。\nそのとき……", "You reach for the lamp, ready to go home.\nJust then...", "你伸手去关台灯，\n准备回家。\n就在这时……", "你伸手去關檯燈，\n準備回家。\n就在這時……", "집에 가려고 스탠드로\n손을 뻗었다.\n바로 그때……"}, Pic::Phone},
+};
+// 始まりの電話。下に「出る」「出ない」のボタンがあるので、2行まで
+constexpr Page kCall = {{"", "", "", "", ""}, {"机の電話が、\n鳴りはじめた。", "The phone on your desk\nbegins to ring.", "桌上的电话\n响了起来。", "桌上的電話\n響了起來。", "책상 위의 전화가\n울리기 시작했다."}, Pic::Phone};
+constexpr Tr kAnswerCall = {"電話に出る", "Answer", "接电话", "接電話", "전화를 받는다"};
+constexpr Tr kIgnoreCall = {"出ない", "Ignore it", "不接", "不接", "받지 않는다"};
+// 出なかったとき。3行まで。この後に「完」が出て、題名の画面に戻る
+constexpr Tr kMissed = {"めんどくさい。\nあなたは電話を取らずに、\n家へ帰った。", "What a bother.\nYou let it ring\nand went home.", "真麻烦。\n你没有接电话，\n直接回家了。", "真麻煩。\n你沒有接電話，\n直接回家了。", "귀찮다.\n당신은 전화를 받지 않고\n집으로 돌아갔다."};
+
+#define CALLER {"電話の声", "Voice on the phone", "电话里的声音", "電話裡的聲音", "전화 속 목소리"}
 constexpr Page kPrologue[] = {
-    {{"", "", "", "", ""}, {"あなたは探偵。\nある晩、一通の手紙が届いた。", "You are a detective.\nOne night, a letter arrived.", "你是一名侦探。\n某天夜里，一封信送到了。", "你是一名偵探。\n某天夜裡，一封信送到了。", "당신은 탐정이다.\n어느 날 밤, 편지 한 통이\n도착했다."}, Pic::Letter},
-    {{"手紙", "Letter", "信", "信", "편지"}, {"父が亡くなりました。\n遺された謎を、どうか解いて\nいただけませんか。　紗世", "My father has died. Would you\nplease solve the riddle he left\nbehind?   Sayo", "家父过世了。\n您能否解开\n他留下的谜？　　纱世", "家父過世了。\n您能否解開\n他留下的謎？　　紗世", "아버지가 돌아가셨습니다.\n남기신 수수께끼를 부디\n풀어 주시겠어요?  사요"}, Pic::Letter},
+    {CALLER, {"夜分に申し訳ありません。\n探偵さまでしょうか。", "Forgive me for calling so late. Is this the detective?", "抱歉，深夜打扰您。\n请问是侦探吗？", "抱歉，深夜打擾您。\n請問是偵探嗎？", "밤늦게 죄송합니다.\n탐정님이신가요?"}, Pic::PhoneOff},
+    {CALLER, {"丘の上の洋館を、\nご存じですか？", "Do you know the mansion\non the hill?", "您知道\n山丘上的洋馆吗？", "您知道\n山丘上的洋館嗎？", "언덕 위의 저택을\n알고 계신가요?"}, Pic::PhoneOff},
+    {CALLER, {"父が亡くなりました。\n遺された謎を解きに、\n来ていただきたいのです。", "My father has died. Please come and solve the riddle he left behind.", "家父过世了。\n想请您来一趟，\n解开他留下的谜。", "家父過世了。\n想請您來一趟，\n解開他留下的謎。", "아버지가 돌아가셨습니다.\n남기신 수수께끼를 풀러\n와 주셨으면 합니다."}, Pic::PhoneOff},
     {{"", "", "", "", ""}, {"霧の深い夜、あなたは\n丘の上の洋館を訪ねた。", "One foggy night, you came\nto the mansion on the hill.", "雾气深重的夜里，你来到\n山丘上的洋馆。", "霧氣深重的夜裡，你來到\n山丘上的洋館。", "안개 짙은 밤, 당신은\n언덕 위의 저택을 찾았다."}, Pic::Road},
 };
+#undef CALLER
 
 constexpr Page kBothOk = {{"娘", "Young woman", "年轻女子", "年輕女子", "젊은 여자"}, {"探偵さま、ですね。\nお待ちしておりました。\nどうぞ、お入りください。", "You must be the detective. I have been expecting you.\nPlease, do come in.", "您就是侦探吧。\n我一直在等您。\n请进。", "您就是偵探吧。\n我一直在等您。\n請進。", "탐정님이시군요.\n기다리고 있었습니다.\n어서 들어오세요."}, Pic::Door};
 constexpr Page kCamOnly = {{"娘", "Young woman", "年轻女子", "年輕女子", "젊은 여자"}, {"お声が少し遠いようです。\nでも、お顔は見えました。\nどうぞ、お入りください。", "Your voice is a little faint, but I can see your face.\nPlease, do come in.", "您的声音有些远，\n不过我看见您的脸了。\n请进。", "您的聲音有點遠，\n不過我看見您的臉了。\n請進。", "목소리가 좀 멀게 들려요.\n그래도 얼굴은 보여요.\n어서 들어오세요."}, Pic::Door};

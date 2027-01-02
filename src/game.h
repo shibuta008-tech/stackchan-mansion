@@ -29,7 +29,11 @@ enum class Scene {
     // 電源を入れたときに流す短い動画
     Opening,
     // 紗世の部屋。右上のボタンから訪ね、手がかりについて尋ねる
-    Sayo
+    Sayo,
+    // 電話が鳴る前の、事務所の夜
+    Office,
+    // 始まりの電話。出ると Prologue へ、出ないと短い結び（Missed）を見せてタイトルに戻る
+    Phone, Missed
 };
 
 void begin(LGFX_Sprite* canvas);
@@ -38,6 +42,7 @@ void tick();  // 毎ループ呼ぶ
 
 // テスト用
 Scene scene();
+int errand();         // 始まりの場面で見せている、その日の仕事
 bool cameraWorks();
 bool micWorks();
 bool hasClue(int index);

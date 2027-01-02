@@ -138,6 +138,8 @@ StackChan に初めから入っているソフト（標準ファームウェア�
 | 首の正面の位置（戻ったときに少し横を向く場合） | `src/config.h` の `kNeckFrontYaw` `kNeckFrontPitch` |
 | カセットテープの音源 | `assets/warabe.mp3`（下の「音源を替える」を参照） |
 | 起動時の動画 | `assets/opening.bin`（`python3 tools/make_opening.py 動画.mp4` で作る。白地に黒で描く数秒の動画向き。絵は画面の真ん中に小さく出る。音は入らない） |
+| 始まりの仕事の話 | `src/story.h` の `kErrands`。始めるたびに1つ選ばれる。書き足せば、そのまま増える |
+| 始まりの電話 | 呼び出し音は `src/phone_play.h` が計算で作る。大きさは `src/config.h` の `kRingLevel` |
 | 題名の画面の奥行きと雷 | 絵は `assets/title.bin`（`node tools/make_title.mjs 原画.jpg` で作る。切り分ける線は今の絵に合わせてある）。ずれる量、傾きの効き方、雷の間隔と音の大きさは `src/config.h` の `kTitle…` `kThunder…` |
 | 起動音 | `assets/chime.wav`（`python3 tools/make_chime.py` で作る。鳴らす時刻は `src/game.cpp` の `kChimeAt`） |
 | 戦いの曲 | `assets/battle.mid`（下の「戦いの曲を替える」を参照）。大きさは `src/config.h` の `kBgmLevel` |
@@ -168,7 +170,7 @@ python3 tools/make_image.py 絵のファイル study
 |---|---|---|
 | 部屋 | `study`（全体） `desk`（机の上） `shelf`（本棚） | `src/rooms.h` |
 | 品物 | `tape` `note` `tarot` `safe` `glasses` `book`（閉じた本） `book_open`（開いた本） `toy`（木箱） `key` `drawer` `drawer_open` | `src/game.cpp` の `tickTape` など、それぞれの画面 |
-| 館に着くまで | `mansion`（題名） `letter`（手紙） `road`（丘の道） `intercom` `door`（扉を開ける娘） `stackchan`（机の上の StackChan とメモ） | 呼び鈴のボタンは `src/game.cpp` の `kBellX` `kBellY` |
+| 館に着くまで | `mansion`（題名） `phone`（始まりの事務所と電話） `phone_off`（受話器を取った後） `road`（丘の道） `intercom` `door`（扉を開ける娘） `stackchan`（机の上の StackChan とメモ） | 呼び鈴のボタンは `src/game.cpp` の `kBellX` `kBellY` |
 | 紗世を名乗る女 | `saya` `saya_sad` `saya_plea` `shadow`（後ろ姿） `villain` `villain_knife` | なし |
 | ダイヤルの後 | `photo`（本物の紗世） `map` `hall`（静まった部屋） `device`（手の中の StackChan） `fog`（霧の道） | 地図の道と印は `src/game.cpp` の `drawMap` |
 | 星くず郵便局の夜勤 | `post` `post_inside` `post_dawn` `sky`（凧の空） `field`（草原） `whale` `whale_sleep`（目を閉じたくじら。同じ構図にする） `iron_star` | `src/extra_play.h` |
@@ -289,7 +291,7 @@ M5GFX_DIR=/path/to/M5GFX test/run.sh
 
 ### 絵（AI 生成）
 
-`assets/img/` の JPEG 96枚は、**Google Flow（Nano Banana 3 と 2.1）で生成した AI 画像**を、画面用に縮めたものです。人が描いた絵や、実在の人の写真として紹介しないでください。登場人物は写真のように見えますが、すべて AI が作った架空の人物です。
+`assets/img/` の JPEG 97枚は、**Google Flow（Nano Banana 3 と 2.1）で生成した AI 画像**を、画面用に縮めたものです。人が描いた絵や、実在の人の写真として紹介しないでください。登場人物は写真のように見えますが、すべて AI が作った架空の人物です。
 再配布するときも、AI で生成した絵だと分かるようにしてください（[Google 利用規約](https://policies.google.com/terms?hl=ja&gl=JP)、2026年12月31日に確認）。
 
 ### 別の物語の文章（AI 生成）

@@ -84,7 +84,7 @@ void cameraAutoColor(bool on);
 enum class Picture {
     Study, Desk, Shelf,                                                                   // 書斎
     Tape, Note, Tarot, Safe, Glasses, Book, BookOpen, Toy, Key, Drawer, DrawerOpen, Paper,          // 品物
-    Mansion, Letter, Road, Intercom, Door, Saya, SayaSad, SayaPlea, StackChan,            // 館に着くまでと応接間
+    Mansion, Phone, PhoneOff, Road, Intercom, Door, Saya, SayaSad, SayaPlea, StackChan,            // 館に着くまでと応接間
     Shadow, Villain, VillainKnife, Photo, Map, Hall, Device, Fog,                         // ダイヤルを合わせた後
     Post, PostInside, PostDawn, Sky, Field, Whale, WhaleSleep, IronStar,                  // 別の物語（Claude 版）
     City, CitySleep, Hill, Water, Train, Roads, Boat,                                    // 別の物語（ChatGPT 版）
