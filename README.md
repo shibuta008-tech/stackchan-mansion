@@ -281,7 +281,7 @@ M5GFX_DIR=/path/to/M5GFX test/run.sh
 
 プログラムと文章、図は [MIT](LICENSE)。
 **カセットテープの歌（`assets/warabe.mp3`）は MIT の対象外**です。
-書斎の物音（`assets/bang.wav`）も、制作者が用意した音声で、MIT の対象外です。
+書斎の物音（`assets/bang.wav`）も、制作者が自分で録音した音で、MIT の対象外です。
 
 ### mp3 の再生
 
