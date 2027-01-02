@@ -38,8 +38,11 @@ static int failures = 0;
         }                                                        \
     } while (0)
 
+static void tap(int x, int y);
+static bool watchCat;  // 猫の出来事を自分で確かめる試験。ほかの試験では、起きたら最後まで送る
 static void step(uint32_t ms) {
     static int busy, before;  // 絵を開いたコマが続いた数
+    static bool passing;
     for (uint32_t t = 0; t < ms; t += 20) {
         sim::advance(20);
         hal::update();
@@ -48,6 +51,13 @@ static void step(uint32_t ms) {
         busy = w.pictures > before ? busy + 1 : 0;
         // 実機で絵を開くと、その間は指に気づけない。同じ画面で開き続けていないか
         if (busy == 12) CHECK(!"絵を開き続けている");
+        if (game::scene() == Scene::Cat && !watchCat && !passing) {
+            passing = true;
+            w.touching = false;
+            for (int i = 0; i < 40 && game::scene() == Scene::Cat; ++i) step(1000), tap(160, 200);
+            CHECK(game::scene() == Scene::Study);
+            passing = false;
+        }
     }
 }
 static void tap(int x, int y) {
@@ -2096,6 +2106,7 @@ int main(int argc, char** argv) {
     for (const char* l : {static_cast<const char*>(story::kCall.text), static_cast<const char*>(story::kMissed)}) hasGlyphs(l, kFontM);
     fits(story::kCall.text, 294, 2);  // 下のボタンに重ならない
     fits(story::kMissed, 300, 3);
+    for (auto* p : {&story::kNoise, &story::kJustCat}) checkFits(p->text), hasGlyphs(p->text, kFontM), hasGlyphs(p->who, kFontS);
     for (auto& p : story::kErrands) checkFits(p.text), hasGlyphs(p.text, kFontM);
     for (auto& p : story::kOffice) checkFits(p.text), hasGlyphs(p.text, kFontM);
     for (auto& p : story::kPrologue) hasGlyphs(p.text, kFontM);
@@ -3770,6 +3781,57 @@ int main(int argc, char** argv) {
         CHECK(w.led);
         tap(200, 200);
         CHECK(game::scene() == Scene::Office && !w.led && !music());
+        CHECK(w.ruleViolations == 0);
+    });
+    run("書斎の猫: 手がかり3つで書斎に戻ると一度だけ。手に持っている間は首を動かさない", [] {
+        toIntercom();
+        toStudy();
+        step(3000);
+        CHECK(!w.saved.empty());
+        const auto base = w.saved;
+        auto start = [&](int clues) {  // 手がかりの数だけ変えて、続きから始める
+            w.saved = base;
+            w.saved[2] = (1 << clues) - 1;
+            game::begin(&canvas);
+            continueGame();
+        };
+        start(2);
+        CHECK(game::scene() == Scene::Study && !w.meows);
+        for (bool held : {false, true}) {
+            watchCat = true;
+            w.shakes = w.bangs = w.meows = 0;
+            if (held) w.ay = 0.3f, w.az = 0.95f;
+            start(3);
+            CHECK(game::scene() == Scene::Cat);
+            step(900);
+            CHECK(!w.shakes && !w.bangs);  // 少し間がある
+            int wait = 900;
+            while (!w.bangs && wait < 8000) step(20), wait += 20;
+            printf("  bang at=%d shakes=%d\n", wait, w.shakes);
+            CHECK(w.bangs == 1 && w.shakes == (held ? 0 : 1));
+            step(300);
+            shot(held ? "64_cat_bang_held" : "64_cat_bang");
+            step(4000);
+            shot("65_cat_noise");
+            CHECK(w.meows == 0 && w.bangs == 1 && game::scene() == Scene::Cat);
+            tap(200, 200);
+            step(1000);
+            CHECK(w.meows == 0);
+            step(1100);
+            shot("66_cat_meow");
+            CHECK(w.meows == 1);
+            step(3000);
+            shot("67_cat_line");
+            tap(200, 200);
+            CHECK(game::scene() == Scene::Study && w.meows == 1);
+            // もう起きない。電源を入れ直しても同じ
+            step(500);
+            game::begin(&canvas);
+            continueGame();
+            CHECK(game::scene() == Scene::Study);
+            watchCat = false;
+            w.ay = 0.98f, w.az = 0.17f;
+        }
         CHECK(w.ruleViolations == 0);
     });
     run("始まりの仕事の話: 5つから1つ。続けて同じものは出ず、どれも出る", [] {

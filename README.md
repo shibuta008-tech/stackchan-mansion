@@ -138,6 +138,7 @@ StackChan に初めから入っているソフト（標準ファームウェア�
 | 首の正面の位置（戻ったときに少し横を向く場合） | `src/config.h` の `kNeckFrontYaw` `kNeckFrontPitch` |
 | カセットテープの音源 | `assets/warabe.mp3`（下の「音源を替える」を参照） |
 | 起動時の動画 | `assets/opening.bin`（`python3 tools/make_opening.py 動画.mp4` で作る。白地に黒で描く数秒の動画向き。絵は画面の真ん中に小さく出る。音は入らない） |
+| 書斎の猫 | 手がかりが3つになって書斎に戻ると、一度だけ起きる（`src/cat_play.h`）。絵、鳴き声、物音は `python3 tools/make_cat.py 動画.mp4 物音.m4a` で作る。首の震えは `src/hal_stackchan.cpp` の `kShake`（左右に約3度） |
 | 始まりの仕事の話 | `src/story.h` の `kErrands`。始めるたびに1つ選ばれる。書き足せば、そのまま増える |
 | 始まりの電話 | 呼び出し音は `src/phone_play.h` が計算で作る。大きさは `src/config.h` の `kRingLevel` |
 | 題名の画面の奥行きと雷 | 絵は `assets/title.bin`（`node tools/make_title.mjs 原画.jpg` で作る。切り分ける線は今の絵に合わせてある）。ずれる量、傾きの効き方、雷の間隔と音の大きさは `src/config.h` の `kTitle…` `kThunder…` |
@@ -280,6 +281,7 @@ M5GFX_DIR=/path/to/M5GFX test/run.sh
 
 プログラムと文章、図は [MIT](LICENSE)。
 **カセットテープの歌（`assets/warabe.mp3`）は MIT の対象外**です。
+書斎の物音（`assets/bang.wav`）も、制作者が用意した音声で、MIT の対象外です。
 
 ### mp3 の再生
 

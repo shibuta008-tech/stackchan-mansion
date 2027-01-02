@@ -33,7 +33,9 @@ enum class Scene {
     // 電話が鳴る前の、事務所の夜
     Office,
     // 始まりの電話。出ると Prologue へ、出ないと短い結び（Missed）を見せてタイトルに戻る
-    Phone, Missed
+    Phone, Missed,
+    // 手がかりを3つ見つけて書斎に戻ると一度だけ起きる、猫の出来事（cat_play.h）
+    Cat
 };
 
 void begin(LGFX_Sprite* canvas);

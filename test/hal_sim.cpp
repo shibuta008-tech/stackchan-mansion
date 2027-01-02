@@ -80,6 +80,10 @@ void neckHome() {
     w.homing = true;
     if (w.touching || w.ay < 0.8f || w.turn) ++w.ruleViolations, log("!! motor while held");  // 手に持っているときに動かしてはいけない
 }
+void neckShake() {
+    ++w.shakes;
+    if (w.touching || w.ay < 0.8f || w.turn) ++w.ruleViolations, log("!! motor while held");
+}
 bool neckMoving() { return w.homing; }
 void led(uint8_t r, uint8_t g, uint8_t b) {
     w.led = r || g || b;
@@ -97,6 +101,14 @@ uint32_t songPlay() {
     return ms;
 }
 void songStop() { w.song = false; }
+void bang() {
+    ++w.bangs;
+    if (w.micOn) ++w.ruleViolations;
+}
+void meow() {
+    ++w.meows;
+    if (w.micOn) ++w.ruleViolations;
+}
 void chimePlay() {
     ++w.chimes;
     w.chimeAt = w.now;
@@ -199,6 +211,10 @@ static const uint8_t* wholeFile(const char* name, std::vector<uint8_t>& d, size_
 const uint8_t* openingVideo(size_t& size) {
     static std::vector<uint8_t> d;
     return wholeFile("assets/opening.bin", d, size);
+}
+const uint8_t* catVideo(size_t& size) {
+    static std::vector<uint8_t> d;
+    return wholeFile("assets/cat.bin", d, size);
 }
 const uint8_t* titleLayers(size_t& size) {
     static std::vector<uint8_t> d;

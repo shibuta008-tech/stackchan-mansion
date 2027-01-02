@@ -643,7 +643,9 @@ constexpr Intro kIntros[] = {
     {Scene::Toy, story::kToyIntro},   {Scene::Drawer, story::kDrawerLocked},  {Scene::Desk, story::kDeskIntro},
     {Scene::Shelf, story::kShelfIntro},
 };
-uint16_t seen;           // 解説を見たもの。1ビットが kIntros の1つ
+uint16_t seen;           // 解説を見たもの。1ビットが kIntros の1つ。11番目のビットは、書斎の猫
+constexpr uint16_t kCatSeen = 1 << 10;
+static_assert(std::size(kIntros) <= 10, "kCatSeen と重なる");
 const char* introText;   // いま出している解説。なければ nullptr
 int introIndex(Scene s) {
     for (size_t i = 0; i < std::size(kIntros); ++i) {
@@ -725,7 +727,9 @@ namespace phone { void begin(); void pickErrand(); }
 void startBattle();
 void closeSense();
 bool keyFell;            // 迷路を解いて、いま鍵が落ちてきたところか
+namespace cat { bool due(); void begin(); }
 void go(Scene next) {
+    if (next == Scene::Study && cat::due() && cur != Scene::Cat) next = Scene::Cat;
     if (onDevice(cur) && !onDevice(next) && next != Scene::Photo) homeCheck = true;
     bool fromFace = cur == Scene::Operate;
     keyFell = cur == Scene::Maze;
@@ -796,6 +800,7 @@ void go(Scene next) {
             sayoAskAt = hal::now();
             break;
         }
+        case Scene::Cat: cat::begin(); break;
         case Scene::Office: phone::pickErrand(); break;
         case Scene::Phone: phone::begin(); break;
         case Scene::Maze:
@@ -2323,13 +2328,15 @@ void followFinger() {
 
 // 操作画面から「戻る」を押したら、手を離して机に置かれるのを待って、首を正面に戻す
 bool taleHeld();
+#include "cat_play.h"
+
 void tickHome() {
     if (!homeCheck) return;
     uint32_t now = hal::now();
     hal::Accel a = hal::accel();
     hal::Gyro v = hal::gyro();
     // 迷路は傾きで遊ぶので、終わるまで待つ
-    if (hal::touch().down || onDevice(cur) || cur == Scene::Maze || taleHeld() || a.y < 0.8f ||
+    if (hal::touch().down || onDevice(cur) || cur == Scene::Maze || (cur == Scene::Cat && page) || taleHeld() || a.y < 0.8f ||
         std::max({fabsf(v.x), fabsf(v.y), fabsf(v.z)}) > 12) {
         handsOnAt = now;
         return;
@@ -3728,6 +3735,7 @@ void skip() {
         case Scene::Missed:
         case Scene::Extras: go(Scene::Title); break;
         case Scene::Title: go(Scene::Office); break;
+        case Scene::Cat: seen |= kCatSeen; go(Scene::Study); break;
         case Scene::Office: go(Scene::Phone); break;
         case Scene::Phone: go(Scene::Prologue); break;
         case Scene::Opening: go(firstScene()); break;
@@ -3794,6 +3802,7 @@ void tick() {
         case Scene::Extras: tickExtras(); break;
         case Scene::Tale: tickTale(); break;
         case Scene::Settings: tickSettings(); break;
+        case Scene::Cat: cat::tick(); break;
         case Scene::Office: phone::tickOffice(); break;
         case Scene::Phone: phone::tick(); break;
         case Scene::Missed: phone::tickMissed(); break;

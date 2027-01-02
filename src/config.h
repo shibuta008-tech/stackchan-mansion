@@ -107,6 +107,7 @@ constexpr uint32_t kTrialTimeoutMs = 25000;  // 検知できないとき次の�
 constexpr uint8_t kVolumes[] = {0, 60, 85, 110, 140, 180};
 constexpr int kVolumeDefault = 4;            // 初めの目盛り
 constexpr float kToneLevel = 0.5f;           // 効果音の大きさ 0-1（歌には影響しない）
+constexpr uint32_t kMeowAtMs = 1720;         // 猫の動画の何ミリ秒で鳴くか
 constexpr float kRingLevel = 0.5f;           // 始まりの電話の呼び出し音の大きさ 0-1。0 で鳴らさない
 constexpr float kThunderLevel = 0.5f;        // 題名の画面の雷鳴の大きさ 0-1。0 で鳴らさない
 // 雷鳴に使う音の高さ（ヘルツ）。本体のスピーカーは 300 より下がほとんど鳴らず、1500 より上が混ざると「サー」と聞こえる

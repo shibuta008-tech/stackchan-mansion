@@ -17,6 +17,14 @@ ElevenMusic の無料プランで生成した AI 音楽を編集したもので�
 
 題名の画面の絵です。`img/mansion.jpg` と同じ原画（AI 生成）を、`tools/make_title.mjs` で空、洋館、門、手前の木の4枚に分けたものです。条件は `img` の絵と同じです。雷鳴はプログラムが計算で作っています。
 
+# cat.bin、meow.wav
+
+書斎に現れる猫の動画と鳴き声です。**Google Flow（絵は Nano Banana 3、動画と音は Omni 1.2 Flash）で生成した AI の動画**を、`tools/make_cat.py` で縮めました。条件は `img` の絵と同じです。
+
+# bang.wav
+
+猫が現れる前の物音です。制作者が用意した音声を、`tools/make_cat.py` で、本体のスピーカーで聞こえるように整えました。このリポジトリの MIT ライセンスの対象外です。
+
 # chime.wav
 
 起動音です。`tools/make_chime.py` が計算で作った音で、プログラムと同じ MIT ライセンスです。

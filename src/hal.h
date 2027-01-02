@@ -57,6 +57,7 @@ Gyro gyro();    // 直前の accel() と同時に測った値
 float neck();
 float neckAway();   // 首が正面から何度ずれているか（左右と上下の大きいほう）。読めなければ NAN
 void neckHome();    // 首をゆっくり正面に戻し始める。着いたら自動で力を抜く
+void neckShake();   // 首を左右に小さく震わせる（約0.6秒）。手で押さえられていたら、すぐ力を抜く
 bool neckMoving();  // 正面に戻している途中か
 
 void led(uint8_t r, uint8_t g, uint8_t b);  // 本体の12個すべて。0,0,0 で消灯
@@ -96,6 +97,9 @@ enum class Picture {
     Room, Beam, Chair, Wall, Lying, Hand, Exit, Left,                                     // 別の物語（Muse 版「音量だけ、覚えている」）
 };
 const uint8_t* picture(Picture p, size_t& size);
+void bang();                                // 書斎の物音（assets/bang.wav）
+void meow();                                // 猫の鳴き声（assets/meow.wav）
+const uint8_t* catVideo(size_t& size);      // 猫の動画。形式は tools/make_cat.py
 void chimePlay();                           // 起動音（assets/chime.wav）
 const uint8_t* titleLayers(size_t& size);   // 題名の画面の、奥行きごとに分けた絵。形式は tools/make_title.mjs
 const uint8_t* openingVideo(size_t& size);  // 起動時の動画。形式は tools/make_opening.py

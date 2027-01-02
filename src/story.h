@@ -57,6 +57,10 @@ constexpr Page kRequest[] = {
     {{"紗世", "Sayo", "纱世", "紗世", "사요"}, {"その手に握られていたのが、\n目の前にあるStackChanと、\n一枚のメモです。", "In his hands were the StackChan you see before you, and a single note.", "他手里握着的，就是\n您眼前的StackChan，\n和一张便条。", "他手裡握著的，就是\n您眼前的StackChan，\n和一張字條。", "그 손에 쥐고 계셨던 것이\n눈앞의 StackChan과\n쪽지 한 장입니다."}, Pic::StackChan},
 };
 
+// 手がかりを3つ見つけて書斎に戻ったとき。物音の後と、猫の動画の後（2つ目の絵は、動画の最後のコマを使う）
+constexpr Page kNoise = {{"探偵", "Detective", "侦探", "偵探", "탐정"}, {"誰だ！\n誰かいるのか！？", "Who's there?!\nIs somebody in here?!", "谁？！\n有人在吗？！", "誰？！\n有人在嗎？！", "누구냐!\n거기 누구 있나?!"}, Pic::Study};
+constexpr Page kJustCat = {{"探偵", "Detective", "侦探", "偵探", "탐정"}, {"なんだ、猫か。", "Oh. Just a cat.", "什么嘛，是猫啊。", "什麼嘛，是貓啊。", "뭐야, 고양이였군."}, Pic::Study};
+
 // 縦書きで表示するメモ。右の行から順に並べる。1行9文字・5行まで。
 // 意味: 部屋を暗くし、StackChan の頭（智恵の宿る処）を、戸を叩くように3回軽く叩く。
 constexpr const char* kMemo[] = {

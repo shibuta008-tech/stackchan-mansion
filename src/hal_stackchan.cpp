@@ -1,4 +1,4 @@
-// StackChan (SKU:K151 / CoreS3) 用の実装。サーボを動かすのは neckHome だけ。
+// StackChan (SKU:K151 / CoreS3) 用の実装。サーボを動かすのは neckHome と neckShake だけ。
 #include <M5Unified.h>
 #include <M5UnitUnified.h>
 #include <M5UnitUnifiedNFC.h>
@@ -30,6 +30,12 @@ extern const uint8_t kOpeningStart[] asm("_binary_assets_opening_bin_start");
 extern const uint8_t kOpeningEnd[] asm("_binary_assets_opening_bin_end");
 extern const uint8_t kTitleStart[] asm("_binary_assets_title_bin_start");
 extern const uint8_t kTitleEnd[] asm("_binary_assets_title_bin_end");
+extern const uint8_t kCatStart[] asm("_binary_assets_cat_bin_start");
+extern const uint8_t kCatEnd[] asm("_binary_assets_cat_bin_end");
+extern const uint8_t kBangStart[] asm("_binary_assets_bang_wav_start");
+extern const uint8_t kBangEnd[] asm("_binary_assets_bang_wav_end");
+extern const uint8_t kMeowStart[] asm("_binary_assets_meow_wav_start");
+extern const uint8_t kMeowEnd[] asm("_binary_assets_meow_wav_end");
 extern const uint8_t kChimeStart[] asm("_binary_assets_chime_wav_start");
 extern const uint8_t kChimeEnd[] asm("_binary_assets_chime_wav_end");
 #define PICTURE(name) \
@@ -413,8 +419,28 @@ bool begin() {
     return g_ambientOk && g_headOk && g_rec;
 }
 
+// 首を震わせる。そのときの向きを中心に、左右へ約3度。手で押さえられて動かないか、大きく回されたら、すぐ力を抜く
+constexpr int8_t kShake[] = {10, -10, 10, -10, 7, -7, 4, 0};  // 中心からの目盛り
+int g_shakeStep = -1, g_shakeBase, g_shakeSwing;
+uint32_t g_shakeNext;
+void shakeTick() {
+    if (g_shakeStep < 0 || int32_t(millis() - g_shakeNext) < 0) return;
+    const int at = servoPosition(g_yaw), off = at < 0 ? 999 : abs(at - g_shakeBase);
+    if (off < 999) g_shakeSwing = std::max(g_shakeSwing, off);
+    const bool held = off > 26 || (g_shakeStep >= 4 && g_shakeSwing < 2);
+    if (held || g_shakeStep >= int(sizeof(kShake))) {
+        servoRelease(g_yaw);
+        log("neck shake end=%d base=%d swing=%d held=%d", at, g_shakeBase, g_shakeSwing, held);
+        g_shakeStep = -1;
+        return;
+    }
+    servoMove(g_yaw, g_shakeBase + kShake[g_shakeStep], 60);
+    g_shakeNext = millis() + (++g_shakeStep == sizeof(kShake) ? 250 : 80);
+}
+
 void update() {
     M5.update();
+    shakeTick();
     if (g_homeEnd && int32_t(millis() - g_homeEnd) >= 0) {
         // 着いたら力を抜く。手で押さえられて着けなくても、押し続けない
         servoRelease(g_yaw);
@@ -528,7 +554,15 @@ void neckHome() {
     servoMove(g_pitch, g_pitch.home, ms);
     g_homeEnd = millis() + ms + 400;
 }
-bool neckMoving() { return g_homeEnd != 0; }
+void neckShake() {
+    const int at = servoPosition(g_yaw);
+    if (at < 0 || abs(at - g_yaw.home) > 200 || g_homeEnd) return;  // 読めないときと、大きく横を向いているときは動かさない
+    g_shakeBase = at;
+    g_shakeSwing = 0;
+    g_shakeNext = millis();
+    g_shakeStep = 0;
+}
+bool neckMoving() { return g_homeEnd != 0 || g_shakeStep >= 0; }
 
 Gyro gyro() {
     Gyro v;
@@ -572,6 +606,17 @@ uint32_t songPlay() {
 }
 
 void songStop() { M5.Speaker.stop(kSongChannel); }
+
+void bang() {
+    if (!g_micOn) M5.Speaker.playWav(kBangStart, kBangEnd - kBangStart, 1, kChimeChannel, true);
+}
+void meow() {
+    if (!g_micOn) M5.Speaker.playWav(kMeowStart, kMeowEnd - kMeowStart, 1, kChimeChannel, true);
+}
+const uint8_t* catVideo(size_t& size) {
+    size = kCatEnd - kCatStart;
+    return kCatStart;
+}
 
 void chimePlay() {
     if (!g_micOn) M5.Speaker.playWav(kChimeStart, kChimeEnd - kChimeStart, 1, kChimeChannel, true);

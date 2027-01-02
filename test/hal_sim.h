@@ -42,6 +42,7 @@ struct World {
     bool homing = false;        // モーターで正面に戻している途中
     std::vector<uint8_t> saved; // 電源を切っても残る記録
     uint64_t extra = 0;         // 別の物語の記録
+    int shakes = 0, bangs = 0, meows = 0;  // 首を震わせた回数、物音と猫の鳴き声を出した回数
     int saves = 0;              // 書き込んだ回数
     // 記録
     bool led = false;
