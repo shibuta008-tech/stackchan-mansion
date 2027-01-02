@@ -414,13 +414,16 @@ void drawDialog(const Page& p) {
 }
 
 // 絵の上を、薄い霧が左から右へゆっくり流れる
-void drawFog(int y, int h) {
+void fogAt(uint8_t (&thick)[320]) {
     float t = hal::now() / 1000.0f;
-    static uint8_t thick[320];
     for (int x = 0; x < 320; ++x) {
         float v = sinf((x - t * 14) / 47) + sinf((x - t * 23) / 29 + 2) * 0.6f;
         thick[x] = uint8_t(std::max(0.0f, v + 0.4f) * 5);  // 0〜10（32 で真っ白な霧）
     }
+}
+void drawFog(int y, int h) {
+    static uint8_t thick[320];
+    fogAt(thick);
     constexpr int kR = 11, kG = 27, kB = 15;  // 霧の色（RGB565）
     for (int j = 0; j < h; ++j) {
         auto* c = reinterpret_cast<uint16_t*>(row(y + j));
@@ -711,6 +714,8 @@ void resume() {
     go(kAt[int(saved.stage)]);
 }
 
+#include "title_play.h"
+
 void startBattle();
 void closeSense();
 bool keyFell;            // 迷路を解いて、いま鍵が落ちてきたところか
@@ -729,6 +734,7 @@ void go(Scene next) {
         hal::wifiEnd();
     }
     if (cur == Scene::Battle) hal::streamStop();
+    if (cur == Scene::Title && next != Scene::Title) mansion::end();
     if (cur == Scene::Tale) closeSense();
     if (next == Scene::Finale) setExtra(extraBits | kMansionCleared);
     if (cur == Scene::Operate || cur == Scene::Clue || cur == Scene::Chart || cur == Scene::Battle ||
@@ -765,6 +771,7 @@ void go(Scene next) {
             brightRef = 0;
             camOk = micOk = camLive = memoRead = false;
             titleLight = 0;
+            mansion::begin();
             readSave();
             memset(solved, 0, sizeof(solved));
             windowsOpen = hasKey = drawerOpen = authed = everAuthed = shortAuth = chartFound = false;
@@ -3735,37 +3742,34 @@ void tick() {
     tickHome();
     bool tapped = hal::touch().pressed;
     switch (cur) {
-        case Scene::Title:
-            drawPicture(hal::Picture::Mansion);
-            drawFog(96, 100);
-            g->setFont(kFontL);
-            g->setTextColor(kText);
-            if (hal::ambientOk()) titleLight = std::max(titleLight, hal::ambient());
-            drawGear();
-            if (gearTouched()) break;
-            if (extrasOpen()) {
-                drawBack(kExtrasButton, extra::kMenu);
-                if (pressed(kExtrasButton)) {
-                    go(Scene::Extras);
-                    break;
+        case Scene::Title: {
+            if (hal::ambientOk() && !mansion::striking) titleLight = std::max(titleLight, hal::ambient());
+            const bool blink = (hal::now() / 600) % 2, extras = extrasOpen();
+            mansion::drawFlat();
+            mansion::letter(int(lang) << 3 | hasSave << 2 | extras << 1 | (blink && !hasSave), [&] {
+                drawGear();
+                if (extras) drawBack(kExtrasButton, extra::kMenu);
+                g->setFont(kFontL);
+                g->setTextColor(kText);
+                centered(story::kTitle, hasSave ? 158 : 176);
+                if (hasSave) {
+                    drawButton(kContinueButton, ui::kContinue);
+                    drawBack(kNewButton, ui::kNewGame);
+                } else if (blink) {
+                    g->setFont(kFontS);
+                    g->setTextColor(kGold);
+                    centered(tr("画面に触れて始める", "Touch the screen to begin", "触摸屏幕开始", "觸碰螢幕開始", "화면을 터치해 시작"), 216);
                 }
-            }
-            g->setFont(kFontL);
-            g->setTextColor(kText);
-            if (hasSave) {
-                centered(story::kTitle, 158);
-                drawButton(kContinueButton, ui::kContinue);
-                drawBack(kNewButton, ui::kNewGame);
+            });
+            mansion::draw();
+            if (gearTouched()) break;
+            if (extras && pressed(kExtrasButton)) go(Scene::Extras);
+            else if (hasSave) {
                 if (hit(kContinueButton)) resume();
                 else if (hit(kNewButton)) go(Scene::Prologue);
-                break;
-            }
-            centered(story::kTitle, 176);
-            g->setFont(kFontS);
-            g->setTextColor(kGold);
-            if ((hal::now() / 600) % 2) centered(tr("画面に触れて始める", "Touch the screen to begin", "触摸屏幕开始", "觸碰螢幕開始", "화면을 터치해 시작"), 216);
-            if (tapped) go(Scene::Prologue);
+            } else if (tapped) go(Scene::Prologue);
             break;
+        }
         case Scene::Opening: tickOpening(); break;
         case Scene::Language: tickLanguage(); break;
         case Scene::Extras: tickExtras(); break;

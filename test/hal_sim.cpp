@@ -53,6 +53,9 @@ uint8_t head() { return w.head | w.headWeak; }
 void headLevels(int (&level)[3]) {
     for (int i = 0; i < 3; ++i) level[i] = w.head >> i & 1 ? 3 : w.headWeak >> i & 1;
 }
+bool pushStrip(const uint16_t*, int, int) { return false; }
+void pushEnd() {}
+void both(void (*here)(), void (*there)()) { here(), there(); }
 bool ambientOk() { return true; }
 uint16_t ambient() { return w.lux; }
 Accel accel() {
@@ -182,10 +185,9 @@ bool micPoll(MicChunk& out) {
 void micEnd() {
     w.micOn = false;
 }
-const uint8_t* openingVideo(size_t& size) {
-    static std::vector<uint8_t> d;
+static const uint8_t* wholeFile(const char* name, std::vector<uint8_t>& d, size_t& size) {
     if (d.empty()) {
-        if (FILE* f = fopen("assets/opening.bin", "rb")) {
+        if (FILE* f = fopen(name, "rb")) {
             d.resize(1000000);
             d.resize(fread(d.data(), 1, d.size(), f));
             fclose(f);
@@ -193,6 +195,14 @@ const uint8_t* openingVideo(size_t& size) {
     }
     size = d.size();
     return d.data();
+}
+const uint8_t* openingVideo(size_t& size) {
+    static std::vector<uint8_t> d;
+    return wholeFile("assets/opening.bin", d, size);
+}
+const uint8_t* titleLayers(size_t& size) {
+    static std::vector<uint8_t> d;
+    return wholeFile("assets/title.bin", d, size);
 }
 const uint8_t* picture(Picture p, size_t& size) {
     ++w.pictures;

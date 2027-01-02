@@ -30,8 +30,13 @@ constexpr uint32_t kMicChunkMs = 20;
 bool begin();
 void update();
 uint32_t now();
+void both(void (*here)(), void (*there)());  // 2つの処理を、2つのコアで同時に行い、両方が終わるのを待つ
 void push(LGFX_Sprite& canvas);
 void push(LGFX_Sprite& canvas, int x, int y, int w, int h);  // この範囲だけを送る（速い）
+// 画面の y 行目から h 行（横320点、上位バイトが先）を送り始める。送り終わる前に戻るので、rows は次に呼び終わるまで書き換えないこと。
+// 全部渡したら pushEnd。false なら使えないので、画面全体を push で送ること
+bool pushStrip(const uint16_t* rows, int y, int h);
+void pushEnd();
 void brightness(uint8_t value);
 
 Touch touch();
@@ -92,6 +97,7 @@ enum class Picture {
 };
 const uint8_t* picture(Picture p, size_t& size);
 void chimePlay();                           // 起動音（assets/chime.wav）
+const uint8_t* titleLayers(size_t& size);   // 題名の画面の、奥行きごとに分けた絵。形式は tools/make_title.mjs
 const uint8_t* openingVideo(size_t& size);  // 起動時の動画。形式は tools/make_opening.py
 
 // 説明書で使うセンサー。Begin と End で挟んだ間だけ動かす

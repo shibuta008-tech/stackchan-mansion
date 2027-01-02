@@ -28,6 +28,8 @@ extern const uint8_t kSongStart[] asm("_binary_assets_warabe_mp3_start");
 extern const uint8_t kSongEnd[] asm("_binary_assets_warabe_mp3_end");
 extern const uint8_t kOpeningStart[] asm("_binary_assets_opening_bin_start");
 extern const uint8_t kOpeningEnd[] asm("_binary_assets_opening_bin_end");
+extern const uint8_t kTitleStart[] asm("_binary_assets_title_bin_start");
+extern const uint8_t kTitleEnd[] asm("_binary_assets_title_bin_end");
 extern const uint8_t kChimeStart[] asm("_binary_assets_chime_wav_start");
 extern const uint8_t kChimeEnd[] asm("_binary_assets_chime_wav_end");
 #define PICTURE(name) \
@@ -422,12 +424,42 @@ void update() {
 }
 
 uint32_t now() { return millis(); }
+
+static TaskHandle_t g_helper = nullptr, g_asker = nullptr;
+static void (*volatile g_job)() = nullptr;
+void both(void (*here)(), void (*there)()) {
+    if (!g_helper) {
+        xTaskCreatePinnedToCore([](void*) {
+            while (true) {
+                ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+                g_job();
+                xTaskNotifyGive(g_asker);
+            }
+        }, "both", 6144, nullptr, 1, &g_helper, 1 - xPortGetCoreID());
+    }
+    if (!g_helper) {
+        here();
+        there();
+        return;
+    }
+    g_asker = xTaskGetCurrentTaskHandle();
+    g_job = there;
+    xTaskNotifyGive(g_helper);
+    here();
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+}
 void push(LGFX_Sprite& canvas) { canvas.pushSprite(&M5.Display, 0, 0); }
 void push(LGFX_Sprite& canvas, int x, int y, int w, int h) {
     M5.Display.setClipRect(x, y, w, h);
     canvas.pushSprite(&M5.Display, 0, 0);
     M5.Display.clearClipRect();
 }
+bool pushStrip(const uint16_t* rows, int y, int h) {
+    if (!y) M5.Display.startWrite();
+    M5.Display.pushImageDMA(0, y, 320, h, reinterpret_cast<const lgfx::swap565_t*>(rows));
+    return true;
+}
+void pushEnd() { M5.Display.endWrite(); }
 void brightness(uint8_t value) { M5.Display.setBrightness(value); }
 
 Touch touch() {
@@ -777,6 +809,11 @@ void micEnd() {
     g_micOn = false;
     M5.Speaker.begin();
     g_speakerAt = millis();
+}
+
+const uint8_t* titleLayers(size_t& size) {
+    size = kTitleEnd - kTitleStart;
+    return kTitleStart;
 }
 
 const uint8_t* openingVideo(size_t& size) {

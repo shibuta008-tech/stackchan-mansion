@@ -93,6 +93,13 @@ constexpr uint32_t kStarLiftMs = 400;      // 指を離してから判定する�
 constexpr int kStarRejoin = 45;            // 続きとみなす距離（画面の点の数）
 
 // StackChan の顔の画面の明るさ 0-255。最大にしても照度センサーの値は変わらない（実機で確認）
+// 題名の画面。傾けると、洋館の手前と奥がずれる
+constexpr float kTitleShiftX = 20;           // いちばん手前と空が、左右にずれる量（点）
+constexpr float kTitleShiftY = 13;           // 同じく上下
+constexpr float kTitleTurnDeg = 14;          // 左右に何度向けたら、いっぱいにずれるか
+constexpr float kTitleLean = 0.25f;          // どれだけ傾けたら、いっぱいにずれるか（0.25 で約15度）
+constexpr float kTitleRestS = 4;             // 傾けたまま止めたとき、正面とみなし直すまでの早さ（秒）
+constexpr uint32_t kThunderMinMs = 6000, kThunderMaxMs = 15000;  // 雷の間隔
 constexpr uint8_t kFaceBrightness = 255;
 constexpr uint32_t kBootMs = 2000;           // 初めて操作するときの起動画面の長さ
 constexpr uint32_t kTrialTimeoutMs = 25000;  // 検知できないとき次の方法に切り替えるまで
@@ -100,6 +107,9 @@ constexpr uint32_t kTrialTimeoutMs = 25000;  // 検知できないとき次の�
 constexpr uint8_t kVolumes[] = {0, 60, 85, 110, 140, 180};
 constexpr int kVolumeDefault = 4;            // 初めの目盛り
 constexpr float kToneLevel = 0.5f;           // 効果音の大きさ 0-1（歌には影響しない）
+constexpr float kThunderLevel = 0.5f;        // 題名の画面の雷鳴の大きさ 0-1。0 で鳴らさない
+// 雷鳴に使う音の高さ（ヘルツ）。本体のスピーカーは 300 より下がほとんど鳴らず、1500 より上が混ざると「サー」と聞こえる
+constexpr float kThunderLowHz = 300, kThunderHighHz = 850;
 constexpr float kBgmLevel = 0.68f;           // 戦いの曲の大きさ 0-1。0 で鳴らさない
 
 // ---- 別の物語（AI が書いた8つの物語）--------------------------------------

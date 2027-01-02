@@ -13,6 +13,10 @@ ElevenMusic の無料プランで生成した AI 音楽を編集したもので�
 
 電源を入れたときに流す3秒の動画（スプレー文字の「Stack」）です。**Google の生成 AI で作られた動画**（元のファイルに Google の C2PA 署名あり）を、`tools/make_opening.py` で白黒16段階に変換し、画面の真ん中に収まる大きさに縮めました。元の動画の音は入れていません。
 
+# title.bin
+
+題名の画面の絵です。`img/mansion.jpg` と同じ原画（AI 生成）を、`tools/make_title.mjs` で空、洋館、門、手前の木の4枚に分けたものです。条件は `img` の絵と同じです。雷鳴はプログラムが計算で作っています。
+
 # chime.wav
 
 起動音です。`tools/make_chime.py` が計算で作った音で、プログラムと同じ MIT ライセンスです。

@@ -138,6 +138,7 @@ StackChan に初めから入っているソフト（標準ファームウェア�
 | 首の正面の位置（戻ったときに少し横を向く場合） | `src/config.h` の `kNeckFrontYaw` `kNeckFrontPitch` |
 | カセットテープの音源 | `assets/warabe.mp3`（下の「音源を替える」を参照） |
 | 起動時の動画 | `assets/opening.bin`（`python3 tools/make_opening.py 動画.mp4` で作る。白地に黒で描く数秒の動画向き。絵は画面の真ん中に小さく出る。音は入らない） |
+| 題名の画面の奥行きと雷 | 絵は `assets/title.bin`（`node tools/make_title.mjs 原画.jpg` で作る。切り分ける線は今の絵に合わせてある）。ずれる量、傾きの効き方、雷の間隔と音の大きさは `src/config.h` の `kTitle…` `kThunder…` |
 | 起動音 | `assets/chime.wav`（`python3 tools/make_chime.py` で作る。鳴らす時刻は `src/game.cpp` の `kChimeAt`） |
 | 戦いの曲 | `assets/battle.mid`（下の「戦いの曲を替える」を参照）。大きさは `src/config.h` の `kBgmLevel` |
 | 音量の5段階と、初めの音量 | `src/config.h` の `kVolumes` `kVolumeDefault` |

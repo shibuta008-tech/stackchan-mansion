@@ -3662,6 +3662,87 @@ int main(int argc, char** argv) {
         CHECK(atStudy() && w.saved == kept);
         CHECK(w.ruleViolations == 0);
     });
+    run("題名の画面: 傾けると奥行きが見え、雷が落ちる", [] {
+        // 上から y 行目の、左の木の幹（暗いところ）の右端を探す
+        auto trunk = [](int y) {
+            for (int x = 60; x > 0; --x) if ((canvas.readPixel(x, y) >> 5 & 63) < 8) return x;
+            return 0;
+        };
+        auto lamp = [] {  // 洋館の、左下の明るい窓の左端
+            for (int x = 80; x < 140; ++x) if (canvas.readPixel(x, 103) >> 11 > 20) return x;
+            return 0;
+        };
+        step(600);
+        shot("60_title_rest");
+        const int trunk0 = trunk(70), lamp0 = lamp();
+        CHECK(trunk0 > 10 && lamp0 > 90);
+        auto odd = [] {  // 暗い青緑の絵に、鮮やかな赤や紫が混ざっていないか
+            int n = 0;
+            for (int y = 0; y < 240; ++y) for (int x = 0; x < 320; ++x) {
+                const int c = canvas.readPixel(x, y), r = c >> 11, gr = c >> 6 & 31;
+                n += r > gr + 12;
+            }
+            return n;
+        };
+        CHECK(odd() == 0);
+        w.ax = -0.3f, w.ay = 0.95f;
+        step(500);
+        shot("61_title_left");
+        CHECK(odd() == 0);
+        CHECK(trunk(70) >= trunk0 + 5 && abs(lamp() - lamp0) <= 1);  // 手前の木だけが動く
+        w.ax = 0.3f;
+        step(600);
+        shot("62_title_right");
+        CHECK(trunk(70) <= trunk0 - 5 && abs(lamp() - lamp0) <= 1);
+        step(14000);                                   // 傾けたままにすると、そこが正面になる
+        for (int i = 0; i < 100 && w.led; ++i) step(20);  // 光っている間は、色で探せない
+        step(400);
+        for (int i = 0; i < 100 && w.led; ++i) step(20);
+        CHECK(abs(trunk(70) - trunk0) <= 2);
+        // 雷。2度光り、少し遅れて鳴り、終わると LED も消える
+        w.ax = 0, w.ay = 1;
+        int wait = 0;
+        while (!w.led && wait < 20000) step(20), wait += 20;
+        CHECK(w.led);
+        step(20);
+        shot("63_title_lightning");
+        CHECK(odd() == 0);
+        CHECK(!music());
+        w.stream.clear();
+        int flashes = 1;
+        uint32_t last = w.ledColor & 255;
+        bool falling = false;
+        for (int i = 0; i < 90; ++i) {
+            step(20);
+            const uint32_t v = w.ledColor & 255;
+            if (v < last) falling = true;
+            else if (v > last && falling) ++flashes, falling = false;
+            last = v;
+        }
+        CHECK(flashes == 2 && !w.led && music());
+        step(4500);
+        CHECK(w.streamGaps == 0);
+        // 雷鳴に、高い音が残っていないか。2000Hz より上だけを取り出して比べる
+        double all = 0, high = 0, low[3] = {};
+        int peak = 0;
+        for (int16_t v : w.stream) {
+            double rest = v;
+            for (double& l : low) l += (rest - l) * 0.41, rest -= l;
+            all += double(v) * v;
+            high += rest * rest;
+            peak = std::max(peak, abs(v));
+        }
+        printf("  thunder len=%d rms=%d peak=%d high=%.4f\n", int(w.stream.size()), int(sqrt(all / w.stream.size())), peak, high / all);
+        CHECK(peak > 6000 && peak < 32000 && high < all * 0.02);
+        if (!shotDir.empty()) if (FILE* f = fopen((shotDir + "/thunder.raw").c_str(), "wb")) fwrite(w.stream.data(), 2, w.stream.size(), f), fclose(f);
+        // 雷の途中で始めても、光と音を残さない
+        wait = 0;
+        while (!w.led && wait < 20000) step(20), wait += 20;
+        CHECK(w.led);
+        tap(200, 200);
+        CHECK(game::scene() == Scene::Prologue && !w.led && !music());
+        CHECK(w.ruleViolations == 0);
+    });
     run("別の物語: 初めから暗い部屋では、画面での操作をすすめる", [] {
         openExtras();
         tap(160, 66 + 49);
